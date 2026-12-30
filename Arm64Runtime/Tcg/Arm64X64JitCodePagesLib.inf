@@ -15,6 +15,7 @@
 
 [Sources]
   X64JitCodePages.c
+  RuntimeConfig.c
 
 [Packages]
   MdePkg/MdePkg.dec

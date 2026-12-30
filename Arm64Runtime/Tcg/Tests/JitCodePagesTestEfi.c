@@ -10,6 +10,7 @@
 #include <Uefi.h>
 
 #include "../X64JitCodePages.h"
+#include "../Arm64TcgRuntime.h"
 
 typedef UINT32 (EFIAPI *JIT_PROBE)(VOID);
 
@@ -41,6 +42,7 @@ EfiMain (
   )
 {
   ARM64_X64_JIT_CODE_PAGES  Code;
+  ARM64_TCG_RUNTIME_CONFIG Config;
   UINT8                     *Buffer;
   EFI_STATUS                Status;
   EFI_STATUS                FreeStatus;
@@ -60,6 +62,31 @@ EfiMain (
   }
 
   Buffer = (UINT8 *)(UINTN)Code.Base;
+  SystemTable->BootServices->SetMem (&Config, sizeof (Config), 0);
+  Config.AbiVersion = ARM64_TCG_RUNTIME_ABI_VERSION;
+  Config.StructureSize = sizeof (Config);
+  Config.GuestRam = Buffer;
+  Config.GuestRamSize = EFI_PAGE_SIZE;
+  Config.CodeCachePageCount = 1;
+  if ((Arm64TcgValidateConfig (&Config) != EFI_SUCCESS) ||
+      (Arm64TcgValidateConfig (NULL) != EFI_INVALID_PARAMETER)) {
+    Status = EFI_INVALID_PARAMETER;
+    goto Finish;
+  }
+
+  Config.GuestRam = Buffer + 1;
+  if (Arm64TcgValidateConfig (&Config) != EFI_INVALID_PARAMETER) {
+    Status = EFI_INVALID_PARAMETER;
+    goto Finish;
+  }
+
+  Config.GuestRam = Buffer;
+  Config.Reserved = 1;
+  if (Arm64TcgValidateConfig (&Config) != EFI_INVALID_PARAMETER) {
+    Status = EFI_INVALID_PARAMETER;
+    goto Finish;
+  }
+
   SystemTable->BootServices->CopyMem (Buffer, (VOID *)Instructions, sizeof (Instructions));
   Status = Arm64X64JitCodePagesMakeExecutable (&Code);
   if (EFI_ERROR (Status) || !HasProtection (&Code, EFI_MEMORY_RO) ||

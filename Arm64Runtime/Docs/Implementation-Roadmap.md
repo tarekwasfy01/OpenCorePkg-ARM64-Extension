@@ -170,8 +170,9 @@ workloads. Picker timings are not CPU-translation throughput.
 
 ## Next concrete task
 
-The JIT page lifecycle is complete as a standalone host primitive. Next is
-Milestone 1: define the narrow `Arm64Runtime/Tcg` host/guest ABI and source
-manifest, then implement the smallest QEMU translator/JIT block that passes
-Milestone 2. No machine device or additional hardware-profile plist setting
-should be added before that CPU gate.
+The JIT page lifecycle is complete as a standalone host primitive. The first
+ABI header and QEMU source/license manifest now exist, with compile-time ABI
+layout checks in the EFI fixture. Next is to pass that compile fixture, then
+implement the smallest QEMU translator/JIT block that passes Milestone 2. No
+machine device or additional hardware-profile plist setting should be added
+before that CPU gate.
