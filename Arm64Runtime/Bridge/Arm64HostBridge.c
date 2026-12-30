@@ -354,3 +354,29 @@ Arm64HostBridgeHandleHvc (
   *X0RequestOffsetAndStatus = (UINT64)Status;
   return Status;
 }
+
+EFI_STATUS
+EFIAPI
+Arm64HostBridgeHandleException (
+  IN OUT ARM64_HOST_BRIDGE_CONTEXT  *Context,
+  IN     UINT64                     EsrEl2,
+  IN OUT UINT64                     *X0RequestOffsetAndStatus,
+  IN     UINT64                     X1ResponseOffset
+  )
+{
+  UINT16  Immediate;
+  UINT64  ExceptionClass;
+
+  ExceptionClass = (EsrEl2 >> ARM64_HOST_BRIDGE_ESR_EC_SHIFT) & ARM64_HOST_BRIDGE_ESR_EC_MASK;
+  if (ExceptionClass != ARM64_HOST_BRIDGE_ESR_EC_HVC64) {
+    return EFI_UNSUPPORTED;
+  }
+
+  Immediate = (UINT16)(EsrEl2 & ARM64_HOST_BRIDGE_ESR_ISS_MASK);
+  return Arm64HostBridgeHandleHvc (
+           Context,
+           Immediate,
+           X0RequestOffsetAndStatus,
+           X1ResponseOffset
+           );
+}

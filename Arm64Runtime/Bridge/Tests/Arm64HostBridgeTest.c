@@ -207,7 +207,23 @@ TestDispatch (
   Status = Arm64HostBridgeHandleHvc (&Context, 0, &X0, 256);
   assert (Status == EFI_UNSUPPORTED);
   assert (X0 == 128);
-  puts ("PASS ARM64 host bridge dispatch (14 checks)");
+
+  X0 = 128;
+  Status = Arm64HostBridgeHandleException (
+             &Context,
+             ((UINT64)ARM64_HOST_BRIDGE_ESR_EC_HVC64 << ARM64_HOST_BRIDGE_ESR_EC_SHIFT) |
+             ARM64_HOST_BRIDGE_HVC_IMMEDIATE,
+             &X0,
+             256
+             );
+  assert (Status == EFI_SUCCESS);
+  assert (X0 == (UINT64)EFI_SUCCESS);
+
+  X0 = 128;
+  Status = Arm64HostBridgeHandleException (&Context, 0, &X0, 256);
+  assert (Status == EFI_UNSUPPORTED);
+  assert (X0 == 128);
+  puts ("PASS ARM64 host bridge dispatch (18 checks)");
 }
 
 int

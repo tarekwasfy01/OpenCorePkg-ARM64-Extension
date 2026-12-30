@@ -19,7 +19,8 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
 - `Bridge/` now contains a validated, versioned guest-to-host device-call ABI
   plus a host service dispatcher and unit checks. The dispatcher is not called
   by TCG yet, and no production device adapters or ARM64 guest call site are
-  connected. Service IDs are reservations, not available guest features.
+  connected. Service IDs are reservations, not available guest features. Its
+  EFI fixture passes under the local OVMF/QEMU test environment.
 - [HackintARM porting map](Docs/HackintARM-Porting-Map.md) records which parts
   are architectural references and which need a new x86-hosted implementation.
 - [Hybrid x86 kext execution](Docs/Hybrid-Kext-Execution.md) explains why a

@@ -41,3 +41,9 @@ request IDs, maximum transfer size and guest-RAM bounds. Dispatcher checks
 cover service registration, discovery, checked calls, missing adapters and
 request/response overlap. They do not execute HVCs, provide production device
 services, or load a kext.
+
+`Tests/run-efi.sh` cross-builds a freestanding X64 EFI application, boots it
+under the local OVMF/QEMU TCG fixture, and checks service registration, an
+ESR-shaped HVC dispatch and the response. The test calls the decoder helper
+with a constructed syndrome; it does not execute an ARM64 guest `HVC` or
+exercise a TCG exception hook.

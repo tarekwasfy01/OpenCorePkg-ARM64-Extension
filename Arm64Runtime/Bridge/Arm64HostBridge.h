@@ -13,6 +13,10 @@
 #define ARM64_HOST_BRIDGE_VERSION         1U
 #define ARM64_HOST_BRIDGE_HVC_IMMEDIATE   0x4F43U
 #define ARM64_HOST_BRIDGE_MAX_BUFFER      (1024U * 1024U)
+#define ARM64_HOST_BRIDGE_ESR_EC_SHIFT    26U
+#define ARM64_HOST_BRIDGE_ESR_EC_MASK     0x3FU
+#define ARM64_HOST_BRIDGE_ESR_EC_HVC64    0x16U
+#define ARM64_HOST_BRIDGE_ESR_ISS_MASK    0xFFFFU
 
 // HVC #0x4F43 ABI: X0=request guest-RAM offset, X1=response guest-RAM offset.
 // On return, X0 contains EFI_STATUS. The host writes the response structure
@@ -177,6 +181,16 @@ EFIAPI
 Arm64HostBridgeHandleHvc (
   IN OUT ARM64_HOST_BRIDGE_CONTEXT  *Context,
   IN     UINT16                     Immediate,
+  IN OUT UINT64                     *X0RequestOffsetAndStatus,
+  IN     UINT64                     X1ResponseOffset
+  );
+
+/** Decode an AArch64 HVC64 syndrome and route this bridge's call. */
+EFI_STATUS
+EFIAPI
+Arm64HostBridgeHandleException (
+  IN OUT ARM64_HOST_BRIDGE_CONTEXT  *Context,
+  IN     UINT64                     EsrEl2,
   IN OUT UINT64                     *X0RequestOffsetAndStatus,
   IN     UINT64                     X1ResponseOffset
   );
