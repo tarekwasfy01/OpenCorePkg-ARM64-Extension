@@ -18,6 +18,9 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
   tested per device.
 - [HackintARM porting map](Docs/HackintARM-Porting-Map.md) records which parts
   are architectural references and which need a new x86-hosted implementation.
+- [Hybrid x86 kext execution](Docs/Hybrid-Kext-Execution.md) explains why a
+  normal Intel kext cannot be switched on inside an ARM64 XNU guest and what
+  narrower host-device bridge could be built instead.
 - `UEFI -> Arm64Runtime -> Mode` is implemented as `Disabled`, `Auto` or
   `Forced`. The default is `Disabled`; `Forced` still respects firmware policy
   and Secure Boot.
