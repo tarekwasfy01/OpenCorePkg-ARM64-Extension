@@ -16,6 +16,9 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
 - HackintARM's platform devices and boot assumptions have not been integrated
   into this directory. They must be modeled behind explicit configuration and
   tested per device.
+- `Bridge/` now contains a validated, versioned guest-to-host device-call ABI
+  and host unit checks. No service dispatcher, x86 kext loader, or ARM64 guest
+  call site is connected yet; the service IDs are reservations, not features.
 - [HackintARM porting map](Docs/HackintARM-Porting-Map.md) records which parts
   are architectural references and which need a new x86-hosted implementation.
 - [Hybrid x86 kext execution](Docs/Hybrid-Kext-Execution.md) explains why a
@@ -38,6 +41,7 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
 | `OpenCore/` | Small OpenCore adapter, protocol and future configuration API |
 | `Tcg/` | QEMU TCG host adapter and ARM CPU execution integration |
 | `Platform/` | ARM64 firmware, memory map, interrupt and device descriptions |
+| `Bridge/` | Guest-to-host service-call ABI and request validation |
 | `Tests/` | EFI and host regression fixtures with explicit expected results |
 | `Benchmarks/` | Reproducible smoke and CPU workloads with raw data and summaries |
 | `Docs/` | Boot flow, configuration semantics, limitations and contribution notes |
