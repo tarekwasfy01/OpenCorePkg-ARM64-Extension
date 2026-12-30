@@ -20,6 +20,7 @@
   GuestMemory.c
   BlockIndex.c
   Qemu/CpuInfo.c
+  Qemu/Decode/A64Decode.c
   Qemu/host/cpuinfo.h
   Qemu/qemu/cpuid.h
 

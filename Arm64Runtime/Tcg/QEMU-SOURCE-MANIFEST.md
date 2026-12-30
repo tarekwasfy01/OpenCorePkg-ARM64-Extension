@@ -34,7 +34,7 @@ entries before code is imported.
 | `tcg/tcg.c`, `tcg/tcg-op.c`, `tcg/tcg-common.c`, `tcg/optimize.c`, `tcg/region.c` | MIT-style license in each file | TCG IR, optimization, regions and code generation | Candidate; not copied |
 | `tcg/x86_64/tcg-target.c.inc` | MIT-style license | Native x86-64 JIT backend | Candidate; not copied |
 | `include/tcg/tcg.h` | MIT-style license | TCG public/internal types | Candidate; not copied |
-| Generated `a64.decode` output | Generator/template provenance to verify | Decode dispatch for A64 instructions | Not generated or copied |
+| Generated `a64.decode` output | LGPL-2.1-or-later input and generator | Decode dispatch for A64 instructions | Generated and compiled in EFI; selected callbacks only |
 
 This is not yet a complete transitive dependency manifest. QEMU's ARM target
 build lists additional CPU helpers and generated decode files. Every included
@@ -69,3 +69,16 @@ from another file in the same directory.
 The source comes from the pinned local release archive above. The X64 EFI
 library builds the detector and the OVMF fixture calls it directly. The
 QEMU emitter can use this mask to select host instructions once it is linked.
+
+## A64 decoder
+
+The QEMU 11.2.0 `scripts/decodetree.py` and
+`target/arm/tcg/a64.decode` inputs are copied verbatim under
+`Tcg/Qemu/Upstream/`. Their SHA-256 hashes are respectively
+`99c1868fc295af392006fc902bbac3d4f7392ffbccfda300bab050588ae4c51f` and
+`752c95108544a4a4582efa318b1aae0418ad16aeb2f27cb9877c4849501013fc`.
+The generated decoder is compiled by the EFI library. The adapter exposes
+selected decoded fields and returns unsupported for unmapped patterns.
+It does not translate or execute instructions. See
+[`Qemu/Decode/README.md`](Qemu/Decode/README.md) for reproduction and
+license details.

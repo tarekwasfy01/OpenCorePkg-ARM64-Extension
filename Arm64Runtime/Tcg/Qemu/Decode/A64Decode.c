@@ -1,0 +1,134 @@
+/** @file
+  QEMU decoder adapter. No instruction execution or TCG emission occurs here.
+  The bitfield helpers below are from QEMU include/qemu/bitops.h.
+  SPDX-License-Identifier: GPL-2.0-or-later
+  QEMU bitfield helpers: LGPL-2.1-or-later, see ../COPYING.LIB.
+**/
+#include "A64Decode.h"
+
+typedef UINT32 uint32_t;
+typedef INT32 int32_t;
+typedef _Bool bool;
+#define true  1
+#define false 0
+#define assert(Expression) ((void)0)
+
+static inline uint32_t extract32(uint32_t value, int start, int length)
+{
+    assert(start >= 0 && length > 0 && length <= 32 - start);
+    return (value >> start) & (~0U >> (32 - length));
+}
+
+static inline int32_t sextract32(uint32_t value, int start, int length)
+{
+    assert(start >= 0 && length > 0 && length <= 32 - start);
+    return ((int32_t)(value << (32 - length - start))) >> (32 - length);
+}
+
+static inline uint32_t deposit32(uint32_t value, int start, int length,
+                                 uint32_t fieldval)
+{
+    uint32_t mask;
+    assert(start >= 0 && length > 0 && length <= 32 - start);
+    mask = (~0U >> (32 - length)) << start;
+    return (value & ~mask) | ((fieldval << start) & mask);
+}
+
+typedef struct {
+  OC_A64_DECODED Result;
+} DisasContext;
+
+// QEMU's field-transform callbacks, from target/arm/tcg/translate.h and
+// translate-a64.c. The decoder only invokes these with its generated fields.
+#define FIELD_TRANSFORM(Name, Expression) \
+  static inline int Name(DisasContext *s, int x) { (void)s; return (Expression); }
+FIELD_TRANSFORM(plus_1, x + 1)
+FIELD_TRANSFORM(plus_2, x + 2)
+FIELD_TRANSFORM(rsub_16, 16 - x)
+FIELD_TRANSFORM(rsub_32, 32 - x)
+FIELD_TRANSFORM(rsub_64, 64 - x)
+FIELD_TRANSFORM(rsub_8, 8 - x)
+FIELD_TRANSFORM(shl_12, (UINT32)x << 12)
+FIELD_TRANSFORM(times_4, x * 4)
+FIELD_TRANSFORM(times_8, x * 8)
+FIELD_TRANSFORM(xor_2, x ^ 2)
+FIELD_TRANSFORM(scale_by_log2_tag_granule, (UINT32)x << 4)
+
+static inline int uimm_scaled(DisasContext *s, int x)
+{
+    unsigned imm = x >> 3;
+    unsigned scale = extract32(x, 0, 3);
+    (void)s;
+    return imm << scale;
+}
+
+#include "decode-a64.c.inc"
+#include "unsupported.c.inc"
+
+#define ARITH_CALLBACK(Name, KindValue) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    ctx->Result.Kind = KindValue; ctx->Result.Rd = a->rd; \
+    ctx->Result.Rn = a->rn; ctx->Result.Immediate = a->imm; \
+    ctx->Result.Width = a->sf ? 64 : 32; return true; \
+  }
+ARITH_CALLBACK(ADD_i, OcA64Add)
+ARITH_CALLBACK(ADDS_i, OcA64Adds)
+ARITH_CALLBACK(SUB_i, OcA64Sub)
+ARITH_CALLBACK(SUBS_i, OcA64Subs)
+
+#define MOV_CALLBACK(Name, KindValue) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    ctx->Result.Kind = KindValue; ctx->Result.Rd = a->rd; \
+    ctx->Result.Immediate = a->imm; ctx->Result.Width = a->sf ? 64 : 32; \
+    ctx->Result.Auxiliary = a->hw; return true; \
+  }
+MOV_CALLBACK(MOVZ, OcA64Movz)
+MOV_CALLBACK(MOVK, OcA64Movk)
+
+static bool trans_B(DisasContext *ctx, arg_B *a)
+{
+  ctx->Result.Kind = OcA64B;
+  ctx->Result.Immediate = a->imm;
+  return true;
+}
+
+static bool trans_B_cond(DisasContext *ctx, arg_B_cond *a)
+{
+  ctx->Result.Kind = OcA64BCond;
+  ctx->Result.Immediate = a->imm;
+  ctx->Result.Auxiliary = a->cond;
+  ctx->Result.BranchConsistent = a->c;
+  return true;
+}
+
+#define MEM_CALLBACK(Name, KindValue) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    ctx->Result.Kind = KindValue; ctx->Result.Rd = a->rt; \
+    ctx->Result.Rn = a->rn; ctx->Result.Immediate = a->imm; \
+    ctx->Result.Width = a->sz; ctx->Result.Sign = a->sign; \
+    ctx->Result.Writeback = a->w; ctx->Result.PostIndex = a->p; \
+    ctx->Result.Unprivileged = a->unpriv; ctx->Result.Extend = a->ext; \
+    return true; \
+  }
+MEM_CALLBACK(LDR_i, OcA64Ldr)
+MEM_CALLBACK(STR_i, OcA64Str)
+
+EFI_STATUS
+EFIAPI
+OcA64Decode (
+  IN UINT32            Instruction,
+  OUT OC_A64_DECODED   *Decoded
+  )
+{
+  DisasContext ctx = { 0 };
+  if (Decoded == NULL) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  if (!disas_a64 (&ctx, Instruction)) {
+    return EFI_UNSUPPORTED;
+  }
+
+  *Decoded = ctx.Result;
+  return EFI_SUCCESS;
+}

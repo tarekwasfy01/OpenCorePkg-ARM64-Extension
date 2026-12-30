@@ -26,8 +26,10 @@ for source in \
   "$repo_root/Arm64Runtime/Tcg/GuestMemory.c" \
   "$repo_root/Arm64Runtime/Tcg/BlockIndex.c" \
   "$repo_root/Arm64Runtime/Tcg/Qemu/CpuInfo.c" \
+  "$repo_root/Arm64Runtime/Tcg/Qemu/Decode/A64Decode.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/AbiCompileTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/BlockIndexTest.c" \
+  "$repo_root/Arm64Runtime/Tcg/Tests/A64DecodeTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/JitCodePagesTestEfi.c"; do
   object="$tmp_root/$(basename "$source" .c).obj"
   clang --target=x86_64-pc-windows-msvc -std=c11 -O2 -ffreestanding -fshort-wchar \
@@ -41,6 +43,7 @@ done
   "$tmp_root/X64JitCodePages.obj" "$tmp_root/RuntimeConfig.obj" "$tmp_root/RuntimeBackend.obj" \
   "$tmp_root/GuestMemory.obj" "$tmp_root/BlockIndex.obj" "$tmp_root/CpuInfo.obj" \
   "$tmp_root/BlockIndexTest.obj" \
+  "$tmp_root/A64Decode.obj" "$tmp_root/A64DecodeTest.obj" \
   "$tmp_root/AbiCompileTest.obj" \
   "$tmp_root/JitCodePagesTestEfi.obj"
 

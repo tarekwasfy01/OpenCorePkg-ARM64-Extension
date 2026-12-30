@@ -1,0 +1,43 @@
+/** @file
+  Narrow adapter to the QEMU A64 decoder. Decode results are not executable.
+  SPDX-License-Identifier: GPL-2.0-or-later
+**/
+#ifndef OC_A64_DECODE_H
+#define OC_A64_DECODE_H
+#include <Uefi.h>
+
+typedef enum {
+  OcA64Add, OcA64Adds, OcA64Sub, OcA64Subs, OcA64Movz, OcA64Movk,
+  OcA64B, OcA64BCond, OcA64Ldr, OcA64Str
+} OC_A64_KIND;
+
+typedef struct {
+  OC_A64_KIND  Kind;
+  INT32        Rd;
+  INT32        Rn;
+  INT32        Immediate;
+  // Arithmetic/move: register bits. Memory: QEMU log2(access bytes).
+  INT32        Width;
+  INT32        Auxiliary;
+  // QEMU load/store fields, or the HBC bit for conditional branches.
+  INT32        Sign;
+  INT32        Writeback;
+  INT32        PostIndex;
+  INT32        Unprivileged;
+  INT32        Extend;
+  INT32        BranchConsistent;
+} OC_A64_DECODED;
+
+/**
+  Decode only the currently mapped QEMU patterns. No CPU features are checked.
+  Immediate and memory fields retain QEMU's decoded units and conventions.
+  Auxiliary holds the move-wide shift selector or branch condition.
+  Decoded is unchanged on failure.
+**/
+EFI_STATUS
+EFIAPI
+OcA64Decode (
+  IN UINT32            Instruction,
+  OUT OC_A64_DECODED   *Decoded
+  );
+#endif

@@ -22,6 +22,12 @@ Arm64TcgTestBlockIndex (
   VOID
   );
 
+EFI_STATUS
+EFIAPI
+Arm64TcgTestA64Decode (
+  VOID
+  );
+
 #ifdef ARM64_TCG_CAPTURE_TEST
 #include "CapturedTcgBlock.h"
 
@@ -190,6 +196,13 @@ EfiMain (
   STATIC CONST UINT8        Instructions[] = { 0xB8, 42, 0, 0, 0, 0xC3 };
 
   (VOID)ImageHandle;
+  Status = Arm64TcgTestA64Decode ();
+  if (EFI_ERROR (Status)) {
+    SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL QEMU A64 decoder\r\n");
+    return Status;
+  }
+
+  SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS QEMU A64 decoder\r\n");
   Status = Arm64TcgTestBlockIndex ();
   if (EFI_ERROR (Status)) {
     SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL TCG block index\r\n");
