@@ -1,0 +1,632 @@
+{
+  "schema_version": 2,
+  "created_utc": "2026-12-30T20:08:29.377915+00:00",
+  "runs_per_case": 10,
+  "warmups_per_case": 2,
+  "case_order_seed": 20261230,
+  "case_schedule": [
+    {
+      "order": 1,
+      "phase": "warmup",
+      "iteration": 1,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 2,
+      "phase": "warmup",
+      "iteration": 1,
+      "case": "provider_absent"
+    },
+    {
+      "order": 3,
+      "phase": "warmup",
+      "iteration": 2,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 4,
+      "phase": "warmup",
+      "iteration": 2,
+      "case": "provider_absent"
+    },
+    {
+      "order": 5,
+      "phase": "measured",
+      "iteration": 1,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 6,
+      "phase": "measured",
+      "iteration": 1,
+      "case": "provider_absent"
+    },
+    {
+      "order": 7,
+      "phase": "measured",
+      "iteration": 2,
+      "case": "provider_absent"
+    },
+    {
+      "order": 8,
+      "phase": "measured",
+      "iteration": 2,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 9,
+      "phase": "measured",
+      "iteration": 3,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 10,
+      "phase": "measured",
+      "iteration": 3,
+      "case": "provider_absent"
+    },
+    {
+      "order": 11,
+      "phase": "measured",
+      "iteration": 4,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 12,
+      "phase": "measured",
+      "iteration": 4,
+      "case": "provider_absent"
+    },
+    {
+      "order": 13,
+      "phase": "measured",
+      "iteration": 5,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 14,
+      "phase": "measured",
+      "iteration": 5,
+      "case": "provider_absent"
+    },
+    {
+      "order": 15,
+      "phase": "measured",
+      "iteration": 6,
+      "case": "provider_absent"
+    },
+    {
+      "order": 16,
+      "phase": "measured",
+      "iteration": 6,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 17,
+      "phase": "measured",
+      "iteration": 7,
+      "case": "provider_absent"
+    },
+    {
+      "order": 18,
+      "phase": "measured",
+      "iteration": 7,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 19,
+      "phase": "measured",
+      "iteration": 8,
+      "case": "provider_absent"
+    },
+    {
+      "order": 20,
+      "phase": "measured",
+      "iteration": 8,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 21,
+      "phase": "measured",
+      "iteration": 9,
+      "case": "provider_absent"
+    },
+    {
+      "order": 22,
+      "phase": "measured",
+      "iteration": 9,
+      "case": "provider_policy_denied"
+    },
+    {
+      "order": 23,
+      "phase": "measured",
+      "iteration": 10,
+      "case": "provider_absent"
+    },
+    {
+      "order": 24,
+      "phase": "measured",
+      "iteration": 10,
+      "case": "provider_policy_denied"
+    }
+  ],
+  "host": {
+    "platform": "macOS-26.7.4-x86_64-i386-64bit",
+    "machine": "x86_64",
+    "processor": "i386",
+    "logical_cpu_count": 8,
+    "python": "3.9.6 (default, Apr 17 2026, 18:15:52) \n[Clang 21.0.0 (clang-2100.1.1.101)]"
+  },
+  "build": {
+    "opencore_path": "/Users/tarek/Documents/Codex/2026-12-30/k/work/OpenCorePkg/UDK/Build/OpenCorePkg/DEBUG_XCODE5/X64/OpenCore.efi",
+    "opencore_sha256": "8b61b2bb4d1155ffdaae8ab92c08285d55fac359140e73e09cf35be5a1ae1161",
+    "opencore_repo_revision": "5b5ab1f81cba721352d362d021f93d4b017dcefb",
+    "harness_root": "/Users/tarek/Documents/Codex/2026-12-30/k/work/arm64-extension",
+    "harness_repo_revision": null,
+    "qemu_x86_64_path": "/Users/tarek/Documents/Codex/2026-12-30/k/work/qemu-build/qemu-system-x86_64",
+    "qemu_x86_64_version": "QEMU emulator version 11.2.0",
+    "firmware_code_path": "/Users/tarek/Documents/Codex/2026-12-30/k/work/arm64-extension/build/qemu-edk2/edk2-x86_64-code.fd",
+    "firmware_code_sha256": "3c50ff1f61152d1d859c091714b2eb491fcaba53aefdb6449714de12cc31dfae",
+    "firmware_vars_path": "/Users/tarek/Documents/Codex/2026-12-30/k/work/arm64-extension/build/qemu-edk2/edk2-i386-vars.fd",
+    "firmware_vars_sha256": "a5c722949ba13c60b08c1ad3507ef751424941781f66d529f5f1feded8320ccb"
+  },
+  "measurement": {
+    "clock": "time.perf_counter_ns (host monotonic clock)",
+    "script_wall_ms_includes": "fixture preparation, QEMU/OVMF startup, OpenCore picker and teardown",
+    "qemu_start_to_picker_ms": "host-observed interval from QEMU process start to serial marker",
+    "poll_interval_ms": 5,
+    "limitations": [
+      "Serial marker timing is quantized by a 5 ms host polling interval; small differences are not reliable.",
+      "These cases measure OpenCore picker startup and routing policy only, not CPU throughput.",
+      "The current provider does not execute ARM64 instructions inside OpenCore.",
+      "No positive provider handoff is measured because this OVMF setup does not expose a valid SecureBoot=0 variable.",
+      "Do not compare these smoke times to a native x86 system or to macOS workload performance."
+    ]
+  },
+  "summary": {
+    "provider_absent": {
+      "attempted": 10,
+      "passed": 10,
+      "failed": 0,
+      "warmup_attempted": 2,
+      "warmup_failed": 0,
+      "metrics_ms": {
+        "qemu_start_to_picker_ms": {
+          "n": 10,
+          "min": 2883.69907,
+          "mean": 3217.7131625,
+          "median": 3243.2144225,
+          "p95_nearest_rank": 3589.626183,
+          "max": 3589.626183,
+          "stdev_sample": 250.5233615664613,
+          "coefficient_of_variation_pct": 7.785758049726761
+        },
+        "script_wall_ms": {
+          "n": 10,
+          "min": 3485.365679,
+          "mean": 3872.7556277,
+          "median": 3855.391032,
+          "p95_nearest_rank": 4578.806346,
+          "max": 4578.806346,
+          "stdev_sample": 344.29992268339356,
+          "coefficient_of_variation_pct": 8.8903084981861
+        }
+      }
+    },
+    "provider_policy_denied": {
+      "attempted": 10,
+      "passed": 10,
+      "failed": 0,
+      "warmup_attempted": 2,
+      "warmup_failed": 0,
+      "metrics_ms": {
+        "qemu_start_to_picker_ms": {
+          "n": 10,
+          "min": 2946.811164,
+          "mean": 3115.0620951,
+          "median": 3059.2599645,
+          "p95_nearest_rank": 3483.264083,
+          "max": 3483.264083,
+          "stdev_sample": 164.04787880945193,
+          "coefficient_of_variation_pct": 5.266279573286826
+        },
+        "script_wall_ms": {
+          "n": 10,
+          "min": 3522.152268,
+          "mean": 3734.4995663,
+          "median": 3644.0674295,
+          "p95_nearest_rank": 4226.92838,
+          "max": 4226.92838,
+          "stdev_sample": 237.59616896715335,
+          "coefficient_of_variation_pct": 6.362195650287747
+        }
+      }
+    }
+  },
+  "records": [
+    {
+      "order": 1,
+      "phase": "warmup",
+      "iteration": 1,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3484.527578,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/001-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/001-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 64903 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 2958.650131
+    },
+    {
+      "order": 2,
+      "phase": "warmup",
+      "iteration": 1,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3617.995621,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/002-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/002-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 64922 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3031.076233
+    },
+    {
+      "order": 3,
+      "phase": "warmup",
+      "iteration": 2,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3592.022032,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/003-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/003-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 64941 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 2917.252463
+    },
+    {
+      "order": 4,
+      "phase": "warmup",
+      "iteration": 2,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3669.296243,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/004-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/004-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 64961 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3136.467725
+    },
+    {
+      "order": 5,
+      "phase": "measured",
+      "iteration": 1,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3648.641891,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/005-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/005-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 64980 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3018.915855
+    },
+    {
+      "order": 6,
+      "phase": "measured",
+      "iteration": 1,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3936.032071,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/006-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/006-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65000 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3412.275604
+    },
+    {
+      "order": 7,
+      "phase": "measured",
+      "iteration": 2,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 4186.15496,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/007-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/007-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65019 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3302.955171
+    },
+    {
+      "order": 8,
+      "phase": "measured",
+      "iteration": 2,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3522.152268,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/008-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/008-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65038 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 2946.811164
+    },
+    {
+      "order": 9,
+      "phase": "measured",
+      "iteration": 3,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3522.277324,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/009-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/009-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65058 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 2984.737258
+    },
+    {
+      "order": 10,
+      "phase": "measured",
+      "iteration": 3,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3558.564766,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/010-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/010-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65077 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 2989.500626
+    },
+    {
+      "order": 11,
+      "phase": "measured",
+      "iteration": 4,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3618.813823,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/011-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/011-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65096 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 2990.725037
+    },
+    {
+      "order": 12,
+      "phase": "measured",
+      "iteration": 4,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3489.548221,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/012-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/012-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65116 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 2892.609616
+    },
+    {
+      "order": 13,
+      "phase": "measured",
+      "iteration": 5,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3575.033359,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/013-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/013-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65135 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3031.348044
+    },
+    {
+      "order": 14,
+      "phase": "measured",
+      "iteration": 5,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 4578.806346,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/014-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/014-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65154 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3589.626183
+    },
+    {
+      "order": 15,
+      "phase": "measured",
+      "iteration": 6,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3774.749993,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/015-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/015-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65174 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3183.473674
+    },
+    {
+      "order": 16,
+      "phase": "measured",
+      "iteration": 6,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 4063.176275,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/016-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/016-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65193 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3265.038759
+    },
+    {
+      "order": 17,
+      "phase": "measured",
+      "iteration": 7,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3710.446979,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/017-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/017-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65214 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3075.929947
+    },
+    {
+      "order": 18,
+      "phase": "measured",
+      "iteration": 7,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3639.492968,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/018-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/018-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65233 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3087.171885
+    },
+    {
+      "order": 19,
+      "phase": "measured",
+      "iteration": 8,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 4012.507844,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/019-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/019-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65252 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3478.676965
+    },
+    {
+      "order": 20,
+      "phase": "measured",
+      "iteration": 8,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 4226.92838,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/020-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/020-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65272 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3483.264083
+    },
+    {
+      "order": 21,
+      "phase": "measured",
+      "iteration": 9,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3485.365679,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/021-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/021-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65291 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 2883.69907
+    },
+    {
+      "order": 22,
+      "phase": "measured",
+      "iteration": 9,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3691.9767,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/022-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/022-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65311 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3167.392562
+    },
+    {
+      "order": 23,
+      "phase": "measured",
+      "iteration": 10,
+      "case": "provider_absent",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3995.379418,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/023-provider_absent.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/023-provider_absent.serial.log",
+      "stdout": "PASS OpenCore hides BOOTAA64.EFI without a runtime provider\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65330 (<unknown process>)\n",
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3368.384769
+    },
+    {
+      "order": 24,
+      "phase": "measured",
+      "iteration": 10,
+      "case": "provider_policy_denied",
+      "status": "pass",
+      "return_code": 0,
+      "error": null,
+      "script_wall_ms": 3836.502675,
+      "metrics_file": "opencore-picker-smoke-20261230T200658Z-logs/024-provider_policy_denied.json",
+      "serial_log_file": "opencore-picker-smoke-20261230T200658Z-logs/024-provider_policy_denied.serial.log",
+      "stdout": "PASS OpenCore withheld ARM64 routing when firmware state was unavailable\n",
+      "stderr": "qemu-system-x86_64: terminating on signal 15 from pid 65350 (<unknown process>)\n",
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3175.216304
+    }
+  ]
+}

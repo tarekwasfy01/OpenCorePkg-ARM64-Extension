@@ -1,40 +1,44 @@
 # OpenCore ARM64 runtime benchmarks
 
-## Run the smoke matrix
+## Run the picker smoke matrix
 
 From the local OpenCore checkout:
 
 ```sh
 python3 Arm64Runtime/Benchmarks/benchmark-smoke.py \
-  --harness-root ../arm64-extension --runs 5 --warmups 1
+  --harness-root ../arm64-extension --runs 10 --warmups 2
 ```
 
-The harness starts fresh QEMU VMs and records JSON plus CSV under `results/`.
-It stores each measured run and reports minimum, median, nearest-rank p95,
-maximum, and sample standard deviation. Host timing uses a monotonic clock.
-The serial log is polled every 5 ms, so intervals below 10 ms are below the
-useful timing resolution.
+The harness starts fresh QEMU VMs, interleaves cases using a recorded random
+seed, and writes JSON, CSV, per-run metrics, and serial logs under `results/`.
+Each case reports pass/fail counts plus minimum, mean, median, nearest-rank
+p95, maximum, sample standard deviation, and coefficient of variation. Host
+timing uses a monotonic clock. The serial log is polled every 5 ms, so small
+differences near that interval are not reliable.
 
-This command depends on the sibling `arm64-extension` checkout, its built
-`OpenCore-patched.efi`, OVMF files and the QEMU binaries under `../qemu-build`.
-Those are not tracked in this repository. A clean OpenCore clone cannot run
-this benchmark until the harness is brought into the extension or documented
-as a separate pinned test dependency.
+The default EFI is the current XCODE5 DEBUG X64 build at
+`UDK/Build/OpenCorePkg/DEBUG_XCODE5/X64/OpenCore.efi`. Use `--opencore PATH` to
+measure another build. The harness still depends on the sibling
+`arm64-extension` test fixture and QEMU/OVMF files, which are not tracked in
+this repository. `--help` lists case selection, seed, timeout, and path options.
 
 ## What the cases mean
 
 | Case | What it measures | What it does not measure |
 | --- | --- | --- |
-| `provider_handoff` | QEMU x86-64 start to OpenCore picker; picker to the runtime test provider's completion; full script time; then a separate ARM64 QEMU EFI boot | ARM64 execution inside OpenCore or macOS speed |
-| `provider_absent` | QEMU x86-64 start to picker when no runtime provider is loaded | CPU-emulation cost |
-| `policy_denied` | Startup and policy-check path when firmware state denies the ARM64 route | An ARM64 boot attempt |
+| `provider_absent` | QEMU x86-64 start to picker with Auto mode and no runtime provider | CPU-emulation cost |
+| `provider_policy_denied` | QEMU start to picker/policy decision with provider present but no valid `SecureBoot=0` variable | An ARM64 boot attempt |
 
 The current provider verifies an ARM64 PE/COFF file, stages its bytes in guest
 RAM, checks a checksum, and executes a small **native x86-64** code page. It
-does not execute ARM64 instructions. The `separate_qemu_arm64_guest_total_ms`
-field is explicitly a second process and a different VM boot path. Do not
-subtract it from the OpenCore times and call the result an ARM64 translation
-overhead.
+does not execute ARM64 instructions. The policy-denied matrix is the available
+provider-present case for the current firmware. Do not treat these startup
+times as ARM64 translation overhead.
+
+Each JSON record includes the exact case order, host and Python details,
+OpenCore SHA-256/revision, QEMU version/path, firmware hashes, command result,
+per-run metrics, and captured serial log paths. Failed measured attempts remain
+in the output and make the command exit nonzero after writing the results.
 
 ## Equal-workload x86-64 versus ARM64 reference
 
@@ -47,44 +51,57 @@ python3 Arm64Runtime/Benchmarks/benchmark-cpu-isa.py \
 
 It emits serial markers around a 30-million-iteration integer recurrence, a
 12-million-iteration data-dependent branch loop, 20 million scalar floating
-point iterations, 96 MiB of sequential memory reads plus writes, and 8 million
-dependent pointer loads over a 4 MiB working set. The harness measures between
+point iterations, 96 MiB of total sequential memory traffic (48 MiB written
+and 48 MiB read across 24 rounds), and 8 million dependent pointer loads over
+a 4 MiB working set. The harness measures between
 markers, excluding QEMU and UEFI startup from those workload phase timings.
 QEMU startup is reported separately. Both guests use the same local QEMU build
 and TCG, the same host, `clang -O2`, 256 MiB guest RAM, and one EFI CPU.
 x86-64 is the same-ISA guest path; ARM64 is cross-ISA TCG.
 
-`results/cpu-isa-smoke-20261230T185710Z.json` and its CSV contain eight measured
+`results/cpu-isa-smoke-20261230T201818Z.json` and its CSV contain 20 measured
 runs per architecture after two warmups, with architecture order alternating.
-Medians, nearest-rank p95, and sample standard deviation:
+The host was macOS 26.7.4 x86-64 with 8 logical CPUs; the local QEMU version
+was 11.2.0. No other QEMU or test process was active at the start. The host
+load and CPU frequency were not instrumented. Values below are milliseconds:
+median / nearest-rank p95 / minimum / maximum / sample standard deviation.
+The last column is the ratio of ARM64 to x86-64 medians.
 
-| Metric | x86-64 TCG median / p95 / SD | ARM64 TCG median / p95 / SD | ARM64 ÷ x86-64 median |
+| Metric | x86-64 TCG | ARM64 TCG | Median time ratio |
 | --- | ---: | ---: | ---: |
-| QEMU start to EFI workload start | 1910.21 / 2074.23 / 77.76 ms | 6135.63 / 6274.78 / 61.27 ms | 3.21× startup path |
-| Integer recurrence, 30M iterations | 13.38 / 15.30 / 1.17 ms | 69.20 / 78.50 / 4.28 ms | 5.17× slower |
-| Data-dependent branches, 12M iterations | 19.44 / 23.31 / 1.55 ms | 37.36 / 40.21 / 1.37 ms | 1.92× slower |
-| Scalar floating point, 20M iterations | 571.16 / 584.16 / 8.27 ms | 472.74 / 491.80 / 9.66 ms | 0.83× elapsed time |
-| 96 MiB sequential reads plus writes | 37.86 / 40.44 / 1.36 ms | 33.13 / 41.64 / 3.63 ms | 0.88× elapsed time |
-| 8M dependent pointer loads | 270.52 / 324.73 / 27.66 ms | 318.65 / 475.75 / 89.93 ms | 1.18× slower |
-| All five workload phases | 912.84 / 973.21 / 31.68 ms | 944.73 / 1088.79 / 92.24 ms | 1.03× slower |
+| QEMU start to EFI workload start | 2291.58 / 2906.92 / 2063.37 / 2944.74 / 272.96 | 6367.12 / 6803.22 / 6157.34 / 6835.44 / 199.11 | 2.78× startup path |
+| Integer recurrence, 30M iterations | 14.71 / 20.32 / 12.52 / 22.81 / 2.85 | 75.91 / 94.45 / 68.20 / 96.98 / 8.60 | 5.16× |
+| Data-dependent branches, 12M iterations | 23.08 / 123.52 / 18.89 / 152.44 / 35.99 | 40.63 / 47.09 / 35.97 / 49.54 / 4.04 | 1.76× |
+| Scalar floating point, 20M iterations | 684.11 / 862.23 / 587.24 / 878.63 / 95.46 | 560.87 / 740.79 / 469.79 / 769.08 / 84.22 | 0.82× |
+| Sequential memory, 96 MiB total traffic | 46.84 / 59.28 / 37.87 / 73.25 / 8.19 | 44.87 / 52.95 / 32.72 / 60.41 / 7.40 | 0.96× |
+| Dependent pointer loads, 8M | 647.09 / 874.17 / 294.43 / 904.93 / 173.07 | 646.40 / 1087.12 / 241.83 / 1089.44 / 273.35 | 1.00× |
+| All five workload phases | 1396.38 / 1807.63 / 1019.59 / 1950.98 / 271.14 | 1391.67 / 1817.44 / 900.71 / 2041.09 / 334.14 | 1.00× |
 
-The geometric mean of the five per-phase median time ratios (ARM64 ÷ x86-64)
-is **1.53×**. This composite weights each phase equally; the all-phases elapsed
-time instead weights phases by their duration and is 1.03×. They answer
-different questions, so both are reported. Rates from medians are about 2.24B
-versus 0.43B arithmetic iterations/s, 0.62B versus 0.32B branch iterations/s,
-35.0M versus 42.3M floating-point loop iterations/s, 2536 versus 2898 MiB/s,
-and 29.6M versus 25.1M dependent loads/s. These are source-level operation
-rates, not retired instruction counts. The apparent ARM64 advantage in two
-phases is specific to these QEMU builds, code generation, memory model, and
-small sample; it is not evidence that ARM64 TCG is generally faster.
+The geometric mean of the five per-phase median time ratios is **1.48×**.
+That weights each phase equally. Combined elapsed time weights each phase by
+its duration and is **1.00×**. Rates derived from medians are 2.04B versus
+0.395B integer iterations/s, 520M versus 295M branch iterations/s, 29.2M
+versus 35.7M floating-point iterations/s, 2050 versus 2140 MiB/s, and 12.37M
+versus 12.38M dependent loads/s. These are source-level operation rates, not
+retired instructions or official benchmark scores.
 
-The startup path includes different QEMU machine and firmware work (`q35` with
-OVMF for x86-64, `virt` with AArch64 EDK2 for ARM64), so its 3.21× ratio is not
-CPU translation overhead. The workload numbers are the closer CPU comparison,
-but they still include UEFI guest code generation choices and host polling
-uncertainty. The serial log is polled every 1 ms; phase intervals below 2 ms
-are not useful.
+The x86-64 branch phase has a large outlier (152.44 ms maximum, 123.52 ms
+p95, versus 23.08 ms median); pointer-load and total-time variation is also
+high. With 20 samples, nearest-rank p95 is the second-largest observation,
+still too small for a stable tail-latency estimate. The cause of the outliers
+is unknown. Treat the median ratios as this run's description, not a
+repeatable performance guarantee. The raw per-run rows are retained in the
+CSV/JSON.
+
+The startup path uses different machine and firmware work (`q35` with OVMF for
+x86-64, `virt` with AArch64 EDK2 for ARM64), so its 2.78× ratio is not CPU
+translation overhead. Workload phases are a closer comparison, but still
+include guest compiler output, firmware, QEMU TCG, and host scheduling effects.
+The serial log is polled every 1 ms; phase intervals below 2 ms are not useful.
+
+The earlier eight-run set is retained as
+`results/cpu-isa-smoke-20261230T185710Z.json` and its CSV. In that run, nearest-
+rank p95 selected the maximum. Do not mix its values with the 20-run set above.
 
 This reference is not bare-metal x86 and does not execute through OpenCore.
 Both sides run in QEMU TCG. It does not include macOS, graphics, storage,
@@ -113,12 +130,50 @@ boot-time variation; one must not interpret the apparent difference as a
 negative provider cost. More repetitions and a lower-noise host are needed to
 estimate small picker-path overhead.
 
+## Interleaved 10-run picker matrix
+
+`results/opencore-picker-smoke-20261230T200658Z.json` and its CSV contain 10
+measured runs per case after two warmups. The cases were interleaved with
+recorded seed `20261230`; all 24 invocations passed. The build was the XCODE5
+DEBUG X64 EFI recorded by SHA-256 in the JSON file. The harness used local
+QEMU 11.2.0 and the sibling OVMF/fixture tree. Times are milliseconds; each
+cell gives median / nearest-rank p95 / minimum / maximum / sample SD / CV:
+
+| Metric | Provider absent | Provider loaded, policy denied |
+| --- | ---: | ---: |
+| QEMU start to picker | 3243.21 / 3589.63 / 2883.70 / 3589.63 / 250.52 / 7.79% | 3059.26 / 3483.26 / 2946.81 / 3483.26 / 164.05 / 5.27% |
+| Full harness script | 3855.39 / 4578.81 / 3485.37 / 4578.81 / 344.30 / 8.89% | 3644.07 / 4226.93 / 3522.15 / 4226.93 / 237.60 / 6.36% |
+
+With 10 observations, nearest-rank p95 selects the maximum. These p95 values
+are descriptive only and are not stable tail estimates. The full script time
+includes test fixture preparation and QEMU teardown; startup-to-picker is the
+closer firmware/picker metric. The provider-absent and policy-denied paths do
+different work, so their medians cannot be interpreted as runtime-provider
+cost or CPU translation slowdown. Small phase differences are also bounded by
+the harness's 5 ms serial polling interval. The raw per-run metrics and serial
+logs are in `results/opencore-picker-smoke-20261230T200658Z-logs/`.
+
+The sibling test fixture's raw JSON also contains a `qemu_start_to_policy_ms`
+field, but it is sampled only after the picker marker was already observed.
+That field is excluded from the aggregate and table because it does not time
+the policy decision accurately. The raw fixture JSON remains available under
+the per-run log directory.
+
+The provider-present case confirms the fail-closed policy behavior with this
+OVMF: it does not expose a valid `SecureBoot=0` variable, so ARM64 dispatch is
+withheld. A positive in-OpenCore ARM64 execution measurement remains
+unavailable because the current provider does not execute ARM64 guest code.
+
 ## Current fork build validation
 
-The OpenCore fork branch was built with the full XCODE5 DEBUG package target
-(`OpenCorePkg.dsc`, X64) on 2026-12-30. `Docs/Sample.plist` and
-`Docs/SampleCustom.plist` passed `plutil -lint`. Host unit checks passed for
-the ARM64 PE/COFF classifier (8 cases) and Secure Boot policy helper (6 cases).
+The OpenCore fork branch was built with the complete `build_oc.tool` wrapper
+on 2026-12-30. The wrapper completed with exit code 0 after building X64 and
+IA32 in DEBUG, RELEASE, and NOOPT with XCODE5, running 303 BaseTools tests,
+packaging the release artifacts, compiling ACPI sample files, and checking
+the configuration schema and sample plists. `ocvalidate` reported no issues
+for `Docs/Sample.plist` and `Docs/SampleCustom.plist`. Separate host unit
+checks passed for the ARM64 PE/COFF classifier (8 cases) and Secure Boot policy
+helper (6 cases).
 The current EFI then passed these picker VM cases with the local QEMU TCG
 harness:
 
