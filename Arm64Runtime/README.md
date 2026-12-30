@@ -35,6 +35,8 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
 - The benchmark harnesses currently use test fixtures and QEMU artifacts from
   the adjacent local `arm64-extension` checkout. They are research artifacts,
   not yet self-contained OpenCore tests or CI jobs.
+- [Implementation status and next gates](Docs/Implementation-Status.md) tracks
+  each work front, its current evidence and the next acceptance criterion.
 
 ## Planned layout
 
