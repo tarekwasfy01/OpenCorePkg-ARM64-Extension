@@ -16,6 +16,8 @@ mkdir -p "$tmp_root/esp/EFI/BOOT"
 for source in \
   "$repo_root/Arm64Runtime/Tcg/X64JitCodePages.c" \
   "$repo_root/Arm64Runtime/Tcg/RuntimeConfig.c" \
+  "$repo_root/Arm64Runtime/Tcg/RuntimeBackend.c" \
+  "$repo_root/Arm64Runtime/Tcg/GuestMemory.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/AbiCompileTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/JitCodePagesTestEfi.c"; do
   object="$tmp_root/$(basename "$source" .c).obj"
@@ -27,7 +29,9 @@ done
 "$zig" lld-link /subsystem:efi_application /entry:EfiMain /nodefaultlib \
   /machine:x64 /dynamicbase \
   /out:"$tmp_root/esp/EFI/BOOT/BOOTX64.EFI" \
-  "$tmp_root/X64JitCodePages.obj" "$tmp_root/RuntimeConfig.obj" "$tmp_root/AbiCompileTest.obj" \
+  "$tmp_root/X64JitCodePages.obj" "$tmp_root/RuntimeConfig.obj" "$tmp_root/RuntimeBackend.obj" \
+  "$tmp_root/GuestMemory.obj" \
+  "$tmp_root/AbiCompileTest.obj" \
   "$tmp_root/JitCodePagesTestEfi.obj"
 
 cp "$firmware_root/edk2-i386-vars.fd" "$tmp_root/vars.fd"

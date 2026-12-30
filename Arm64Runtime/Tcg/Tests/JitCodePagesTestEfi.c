@@ -44,6 +44,7 @@ EfiMain (
 {
   ARM64_X64_JIT_CODE_PAGES  Code;
   ARM64_TCG_RUNTIME_CONFIG Config;
+  ARM64_TCG_RUNTIME        *Runtime;
   VOID                     *Resolved;
   UINT8                     *Buffer;
   EFI_STATUS                Status;
@@ -90,6 +91,14 @@ EfiMain (
   }
 
   Config.Reserved = 0;
+  Runtime = NULL;
+  if ((Arm64TcgRuntimeCreate (&Config, &Runtime) != EFI_UNSUPPORTED) ||
+      (Runtime != NULL) || (Arm64TcgRuntimeDestroy (&Runtime) != EFI_SUCCESS) ||
+      (Arm64TcgRuntimeRunBlock (Runtime, NULL, 1, NULL) != EFI_INVALID_PARAMETER)) {
+    Status = EFI_INVALID_PARAMETER;
+    goto Finish;
+  }
+
   if ((Arm64TcgResolveSpan (&Config, EFI_PAGE_SIZE - 1, 1, &Resolved) != EFI_SUCCESS) ||
       (Resolved != Buffer + EFI_PAGE_SIZE - 1) ||
       (Arm64TcgResolveSpan (&Config, EFI_PAGE_SIZE - 1, 2, &Resolved) != EFI_BAD_BUFFER_SIZE) ||

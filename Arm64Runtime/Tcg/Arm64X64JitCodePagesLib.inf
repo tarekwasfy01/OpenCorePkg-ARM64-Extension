@@ -16,6 +16,7 @@
 [Sources]
   X64JitCodePages.c
   RuntimeConfig.c
+  RuntimeBackend.c
   GuestMemory.c
 
 [Packages]
