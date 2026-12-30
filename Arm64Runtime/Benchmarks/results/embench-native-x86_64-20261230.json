@@ -1,0 +1,426 @@
+{
+  "suite": "Embench 1.0",
+  "source_commit": "0466a18e4f6b47e19598d7c6ba72916d54b68f65",
+  "target": "native x86-64 macOS",
+  "compiler": "Apple clang 21.0.0",
+  "flags": "-O2 -fdata-sections -ffunction-sections; linker -O2 -Wl,-dead_strip; -lm",
+  "cpu_mhz_build_parameter": 4000,
+  "runs": 3,
+  "warmups": 0,
+  "order_seed": 20261230,
+  "records": [
+    {
+      "run": 1,
+      "benchmark": "aha-mont64",
+      "elapsed_ms": 1310.0,
+      "wall_ms": 1319.82292,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "st",
+      "elapsed_ms": 40.0,
+      "wall_ms": 52.480593,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "wikisort",
+      "elapsed_ms": 90.0,
+      "wall_ms": 101.658855,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "nettle-sha256",
+      "elapsed_ms": 1140.0,
+      "wall_ms": 1155.288826,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "huffbench",
+      "elapsed_ms": 890.0,
+      "wall_ms": 900.173362,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "cubic",
+      "elapsed_ms": 50.0,
+      "wall_ms": 68.172341,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "sglib-combined",
+      "elapsed_ms": 1060.0,
+      "wall_ms": 1073.643839,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "crc32",
+      "elapsed_ms": 1470.0,
+      "wall_ms": 1479.54745,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "nsichneu",
+      "elapsed_ms": 690.0,
+      "wall_ms": 708.488997,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "edn",
+      "elapsed_ms": 900.0,
+      "wall_ms": 912.279565,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "nettle-aes",
+      "elapsed_ms": 790.0,
+      "wall_ms": 801.492246,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "statemate",
+      "elapsed_ms": 630.0,
+      "wall_ms": 640.168932,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "picojpeg",
+      "elapsed_ms": 970.0,
+      "wall_ms": 978.124511,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "qrduino",
+      "elapsed_ms": 2530.0,
+      "wall_ms": 2537.21686,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "slre",
+      "elapsed_ms": 910.0,
+      "wall_ms": 926.227515,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "matmult-int",
+      "elapsed_ms": 420.0,
+      "wall_ms": 428.221292,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "nbody",
+      "elapsed_ms": 10.0,
+      "wall_ms": 21.353703,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "ud",
+      "elapsed_ms": 1130.0,
+      "wall_ms": 1138.565273,
+      "status": 0
+    },
+    {
+      "run": 1,
+      "benchmark": "minver",
+      "elapsed_ms": 130.0,
+      "wall_ms": 146.560953,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "huffbench",
+      "elapsed_ms": 780.0,
+      "wall_ms": 794.847236,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "qrduino",
+      "elapsed_ms": 2470.0,
+      "wall_ms": 2478.302296,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "crc32",
+      "elapsed_ms": 1450.0,
+      "wall_ms": 1459.645046,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "wikisort",
+      "elapsed_ms": 110.0,
+      "wall_ms": 120.833764,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "statemate",
+      "elapsed_ms": 620.0,
+      "wall_ms": 636.240575,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "cubic",
+      "elapsed_ms": 60.0,
+      "wall_ms": 79.099862,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "nbody",
+      "elapsed_ms": 10.0,
+      "wall_ms": 30.219696,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "nettle-aes",
+      "elapsed_ms": 990.0,
+      "wall_ms": 1004.525774,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "aha-mont64",
+      "elapsed_ms": 1390.0,
+      "wall_ms": 1399.32074,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "edn",
+      "elapsed_ms": 930.0,
+      "wall_ms": 943.96936,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "st",
+      "elapsed_ms": 40.0,
+      "wall_ms": 58.541527,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "matmult-int",
+      "elapsed_ms": 410.0,
+      "wall_ms": 423.648597,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "minver",
+      "elapsed_ms": 120.0,
+      "wall_ms": 133.171269,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "ud",
+      "elapsed_ms": 1050.0,
+      "wall_ms": 1062.1853,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "picojpeg",
+      "elapsed_ms": 930.0,
+      "wall_ms": 943.727463,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "slre",
+      "elapsed_ms": 920.0,
+      "wall_ms": 936.544453,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "nettle-sha256",
+      "elapsed_ms": 1010.0,
+      "wall_ms": 1017.224836,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "sglib-combined",
+      "elapsed_ms": 940.0,
+      "wall_ms": 954.678405,
+      "status": 0
+    },
+    {
+      "run": 2,
+      "benchmark": "nsichneu",
+      "elapsed_ms": 730.0,
+      "wall_ms": 747.284165,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "minver",
+      "elapsed_ms": 130.0,
+      "wall_ms": 146.372272,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "matmult-int",
+      "elapsed_ms": 430.0,
+      "wall_ms": 446.473176,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "nsichneu",
+      "elapsed_ms": 660.0,
+      "wall_ms": 672.791976,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "cubic",
+      "elapsed_ms": 50.0,
+      "wall_ms": 58.880326,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "huffbench",
+      "elapsed_ms": 700.0,
+      "wall_ms": 713.109514,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "qrduino",
+      "elapsed_ms": 2550.0,
+      "wall_ms": 2563.058614,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "slre",
+      "elapsed_ms": 870.0,
+      "wall_ms": 877.6811,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "nbody",
+      "elapsed_ms": 10.0,
+      "wall_ms": 21.913757,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "st",
+      "elapsed_ms": 40.0,
+      "wall_ms": 53.242264,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "sglib-combined",
+      "elapsed_ms": 980.0,
+      "wall_ms": 991.843165,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "aha-mont64",
+      "elapsed_ms": 1280.0,
+      "wall_ms": 1287.483318,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "wikisort",
+      "elapsed_ms": 90.0,
+      "wall_ms": 103.511437,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "nettle-aes",
+      "elapsed_ms": 770.0,
+      "wall_ms": 782.225842,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "crc32",
+      "elapsed_ms": 1420.0,
+      "wall_ms": 1428.171456,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "ud",
+      "elapsed_ms": 1180.0,
+      "wall_ms": 1188.312107,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "picojpeg",
+      "elapsed_ms": 940.0,
+      "wall_ms": 953.90946,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "edn",
+      "elapsed_ms": 930.0,
+      "wall_ms": 941.165071,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "nettle-sha256",
+      "elapsed_ms": 1160.0,
+      "wall_ms": 1176.507343,
+      "status": 0
+    },
+    {
+      "run": 3,
+      "benchmark": "statemate",
+      "elapsed_ms": 640.0,
+      "wall_ms": 650.036763,
+      "status": 0
+    }
+  ],
+  "measurement_method": "Embench 1.0 official run_native module; time -p process wall time parsed to milliseconds",
+  "host": {
+    "os": "macOS 25.6.0",
+    "cpu": "Intel Core i7, 4.0 GHz reported, 4 cores, Hyper-Threading enabled",
+    "system_model": "unknown",
+    "note": "No serial number, UUID, or other machine identifier recorded."
+  },
+  "configuration_note": "Temporary copy of Embench native speed-test-gcc config replaced GNU linker flag -Wl,-gc-sections with Apple ld flag -Wl,-dead_strip. No Embench source or configuration change was made in the pinned research checkout.",
+  "limitations": [
+    "Three observations per workload only.",
+    "The time -p interface has coarse resolution; the shortest workloads are especially noisy.",
+    "Native x86-64 only; no ARM64 guest and no OpenCore execution.",
+    "Compiler and linker flags differ from the Embench reference configuration. Do not label this an official Embench score."
+  ]
+}

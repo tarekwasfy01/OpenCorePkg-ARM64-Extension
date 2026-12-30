@@ -221,6 +221,54 @@ deviation are recorded. The next comparison should report per-kernel ratios and
 their geometric mean as a project summary, clearly separate from any named
 standard benchmark score.
 
+## Embench 1.0 native x86-64 reference
+
+I ran the 19 Embench 1.0 workloads from pinned source commit
+`0466a18e4f6b47e19598d7c6ba72916d54b68f65` on the local Intel Core i7 host
+(macOS 25.6.0; system profiler reports 4.0 GHz and four cores with Hyper-
+Threading). The run used Apple clang 21.0.0, `-O2 -fdata-sections
+-ffunction-sections`, `-lm`, and the Apple linker `-Wl,-dead_strip`. Embench's
+`run_native.py` measured each executable with `time -p`; there were three
+observations per workload, in seeded shuffled order. The build used
+`CPU_MHZ=4000` and one cache warmup.
+
+The pinned native config has a GNU ld `-Wl,-gc-sections` flag, which Apple ld
+rejects. For this host-only experiment I used a temporary copy of the config
+with that flag replaced by `-Wl,-dead_strip`; the pinned checkout and
+OpenCorePkg source were not modified. Because the linker option differs from
+the reference build, and the sample is only three runs, this is a project
+reference dataset rather than an official Embench score. The official
+`time -p` parser has coarse timing resolution, so short tests are especially
+noisy. Raw per-run observations and configuration are in
+`results/embench-native-x86_64-20261230.json`.
+
+| Embench workload | Median ms | Min–max ms |
+| --- | ---: | ---: |
+| aha-mont64 | 1310 | 1280–1390 |
+| crc32 | 1450 | 1420–1470 |
+| cubic | 50 | 50–60 |
+| edn | 930 | 900–930 |
+| huffbench | 780 | 700–890 |
+| matmult-int | 420 | 410–430 |
+| minver | 130 | 120–130 |
+| nbody | 10 | 10–10 |
+| nettle-aes | 790 | 770–990 |
+| nettle-sha256 | 1140 | 1010–1160 |
+| nsichneu | 690 | 660–730 |
+| picojpeg | 940 | 930–970 |
+| qrduino | 2530 | 2470–2550 |
+| sglib-combined | 980 | 940–1060 |
+| slre | 910 | 870–920 |
+| st | 40 | 40–40 |
+| statemate | 630 | 620–640 |
+| ud | 1130 | 1050–1180 |
+| wikisort | 90 | 90–110 |
+
+This gives a reproducible native x86 workload set for later comparisons, but
+not an ARM64 translation ratio. The same source needs a compatible ARM64 EFI
+runner before we can compare it against TCG; the host currently lacks a Linux
+TCG Embench guest and an in-OpenCore ARM64 execution backend.
+
 ## Comparison plan after real ARM64 execution exists
 
 To estimate CPU translation cost, add a fixed, architecture-neutral EFI
