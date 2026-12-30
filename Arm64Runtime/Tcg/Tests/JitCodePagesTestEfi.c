@@ -12,6 +12,7 @@
 #include "../X64JitCodePages.h"
 #include "../Arm64TcgRuntime.h"
 #include "../GuestMemory.h"
+#include "../Qemu/host/cpuinfo.h"
 
 typedef UINT32 (EFIAPI *JIT_PROBE)(VOID);
 
@@ -111,6 +112,12 @@ EfiMain (
   STATIC CONST UINT8        Instructions[] = { 0xB8, 42, 0, 0, 0, 0xC3 };
 
   (VOID)ImageHandle;
+  if ((cpuinfo_init () & (CPUINFO_ALWAYS | CPUINFO_SSE2)) != (CPUINFO_ALWAYS | CPUINFO_SSE2)) {
+    SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL QEMU host CPU detection\r\n");
+    return EFI_UNSUPPORTED;
+  }
+
+  SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS QEMU host CPU detection\r\n");
   SystemTable->BootServices->SetMem (&Code, sizeof (Code), 0);
   Status = Arm64X64JitCodePagesAllocate (SystemTable->BootServices, &Code, 1);
   if (EFI_ERROR (Status)) {

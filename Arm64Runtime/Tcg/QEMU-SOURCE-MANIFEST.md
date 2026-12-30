@@ -10,9 +10,8 @@
 - The local source is an extracted release archive, not a Git checkout; there
   is no local commit hash to report.
 
-No QEMU source has been copied into OpenCore yet. This manifest records the
-initial candidate closure and licenses observed in each candidate's own
-header. The exact source list will be narrowed as each file is actually
+This manifest records the initial candidate closure and licenses observed
+in each candidate's own header. Actual imports are listed separately below. The exact source list will be narrowed as each file is actually
 adapted; generated decoders and all indirect dependencies still need their own
 entries before code is imported.
 
@@ -57,3 +56,16 @@ in each source file, include QEMU's applicable license texts and notices in
 the separate runtime module, and update this table with the exact source
 revision, hash, and adaptation notes. Do not infer the license of one file
 from another file in the same directory.
+
+## EFI host CPU detection
+
+| Upstream path in QEMU 11.2.0 | Local path under `Tcg/Qemu/` | License and changes |
+| --- | --- | --- |
+| `util/cpuinfo-i386.c` | `CpuInfo.c` | GPL-2.0-or-later. Drop the hosted OS header and constructor. Call explicitly from EFI. Correct the extended CPUID leaf range check. |
+| `host/include/x86_64/host/cpuinfo.h` | `host/cpuinfo.h` | GPL-2.0-or-later. Document explicit initialization. |
+| `include/qemu/cpuid.h` | `qemu/cpuid.h` | GPL-2.0-or-later. Provide freestanding CPUID helpers for XCODE5 and use standard-compatible inline assembly spelling. |
+| `COPYING` | `COPYING` | GPL version 2 license text copied verbatim. |
+
+The source comes from the pinned local release archive above. The X64 EFI
+library builds the detector and the OVMF fixture calls it directly. The
+QEMU emitter can use this mask to select host instructions once it is linked.
