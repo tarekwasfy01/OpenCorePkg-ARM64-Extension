@@ -31,14 +31,17 @@ trace_dir=$(mktemp -d)
 TCG_CAPTURE_LOG="$trace_dir/tcg.log" Arm64Runtime/Tcg/Tests/run-efi.sh
 ```
 
-The optional EFI test accepts only the audited prologue and first block
+The optional EFI test accepts only the audited prologue and two blocks
 from this build. It preserves their relative addresses when copying them into
 EFI code pages. The firmware calls the prologue with the SysV calling
 convention and checks X2, carry, and the next guest PC. The scalar fixture
 replaces the epilogue's three-byte AVX instruction with NOPs because the test
-firmware leaves OSXSAVE disabled. Other QEMU builds may emit different code
+firmware leaves OSXSAVE disabled. The second block checks a 64-bit store and
+load through a synthetic QEMU TLB entry, plus separate read and write misses.
+The test redirects the captured slow paths to return zero because the original
+macOS helper addresses are invalid in EFI. Other QEMU builds may emit different code
 and will be rejected by the fixture's digest checks.
 
-This result covers execution of one pretranslated arithmetic and branch
-block under OVMF. QEMU still generates the block on macOS. Translation in
-firmware, guest load/store helpers and the runtime provider remain open.
+This covers pretranslated arithmetic, branch and RAM access blocks under OVMF.
+QEMU still generates the blocks on macOS. Dynamic translation in firmware,
+real TLB refill, guest exceptions and the runtime provider remain open.

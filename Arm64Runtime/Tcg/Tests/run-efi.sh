@@ -64,6 +64,10 @@ iteration=0
 while [ "$iteration" -lt 300 ]; do
   if [ -f "$console_log" ] && rg -q 'PASS X64 JIT code-page lifecycle' "$console_log"; then
     cat "$console_log"
+    if [ -n "${TCG_CAPTURE_LOG:-}" ] && ! rg -q 'PASS QEMU TCG captured AArch64 blocks and guest RAM in EFI' "$console_log"; then
+      echo 'Missing captured TCG execution result' >&2
+      exit 1
+    fi
     exit 0
   fi
   if ! kill -0 "$qemu_pid" 2>/dev/null; then

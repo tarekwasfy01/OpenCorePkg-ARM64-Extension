@@ -1,8 +1,8 @@
 /** @file
   EFI fixture for the x86-64 JIT code-page lifecycle.
 
-  The fixture executes native x86-64 bytes only. It does not execute ARM64 or
-  exercise QEMU TCG.
+  The base fixture tests native code pages. With ARM64_TCG_CAPTURE_TEST it
+  also executes audited, pretranslated QEMU blocks against synthetic CPU state.
 
   SPDX-License-Identifier: GPL-2.0-or-later
 **/
@@ -20,17 +20,47 @@ typedef UINT32 (EFIAPI *JIT_PROBE)(VOID);
 #include "CapturedTcgBlock.h"
 
 #define TCG_BLOCK_OFFSET  0x100
+#define TCG_MEMORY_BLOCK_OFFSET  0x640
+#define TCG_SCRATCH_PAGE         0x400A0000ULL
+#define TCG_SCRATCH_OFFSET       0xC8
 #define TCG_GUEST_PC      0x40080000ULL
 
 // Layout offsets from the audited TB for this QEMU build.
 typedef struct {
   UINT8   BeforeX2[0x50];
   UINT64  X2;
-  UINT8   BeforePc[0x140 - 0x58];
+  UINT64  X3;
+  UINT64  X4;
+  UINT64  X5;
+  UINT8   BeforePc[0x140 - 0x70];
   UINT64  Pc;
   UINT8   BeforeCarry[0x218 - 0x148];
   UINT32  Carry;
+  UINT32  OverflowFlag;
+  UINT32  NegativeFlag;
+  UINT32  ZeroFlag;
 } CAPTURED_ARM_STATE;
+
+typedef struct {
+  UINT64  ReadTag;
+  UINT64  WriteTag;
+  UINT64  CodeTag;
+  UINTN   Addend;
+} CAPTURED_TLB_ENTRY;
+
+typedef struct {
+  UINTN              Mask;
+  CAPTURED_TLB_ENTRY *Table;
+} CAPTURED_TLB_FAST;
+
+typedef struct {
+  CAPTURED_TLB_FAST   Fast;
+  UINT8              BeforeEnv[0x60 - sizeof (CAPTURED_TLB_FAST)];
+  CAPTURED_ARM_STATE  Arm;
+} CAPTURED_CPU;
+
+STATIC_ASSERT (OFFSET_OF (CAPTURED_CPU, Arm) == 0x60, "Unexpected TLB offsets");
+STATIC_ASSERT (OFFSET_OF (CAPTURED_ARM_STATE, ZeroFlag) == 0x224, "Unexpected NZCV offsets");
 
 typedef UINTN (__attribute__((sysv_abi)) *QEMU_TCG_PROLOGUE)(VOID *Env, CONST VOID *Block);
 
@@ -42,13 +72,14 @@ RunCapturedBlock (
   IN UINT8                    *Buffer
   )
 {
-  // CPUState fields reached through negative offsets precede the ARM state.
-  STATIC struct {
-    UINT64              Prefix[128];
-    CAPTURED_ARM_STATE  Arm;
-  } State;
-  CAPTURED_ARM_STATE *Env;
-  EFI_STATUS Status;
+  STATIC CAPTURED_CPU        State;
+  STATIC CAPTURED_TLB_ENTRY  Entry;
+  EFI_PHYSICAL_ADDRESS       Ram;
+  UINT64                     *Scratch;
+  CAPTURED_ARM_STATE         *Env;
+  EFI_STATUS                 Status;
+  EFI_STATUS                 FreeStatus;
+  UINTN                      Result;
 
   Status = Arm64X64JitCodePagesMakeWritable (Code);
   if (EFI_ERROR (Status)) {
@@ -61,6 +92,7 @@ RunCapturedBlock (
   Env->X2 = MAX_UINT64;
   Services->CopyMem (Buffer, (VOID *)mQemuPrologue, sizeof (mQemuPrologue));
   Services->CopyMem (Buffer + TCG_BLOCK_OFFSET, (VOID *)mQemuBlock, sizeof (mQemuBlock));
+  Services->CopyMem (Buffer + TCG_MEMORY_BLOCK_OFFSET, (VOID *)mQemuMemoryBlock, sizeof (mQemuMemoryBlock));
   Status = Arm64X64JitCodePagesMakeExecutable (Code);
   if (EFI_ERROR (Status)) {
     return Status;
@@ -71,7 +103,47 @@ RunCapturedBlock (
     return EFI_DEVICE_ERROR;
   }
 
-  return EFI_SUCCESS;
+  Ram = 0;
+  Status = Services->AllocatePages (AllocateAnyPages, EfiLoaderData, 1, &Ram);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  Scratch = (UINT64 *)(UINTN)(Ram + TCG_SCRATCH_OFFSET);
+  *Scratch = 0;
+  State.Fast.Table = &Entry;
+  Entry.ReadTag = TCG_SCRATCH_PAGE;
+  Entry.WriteTag = TCG_SCRATCH_PAGE;
+  Entry.CodeTag = MAX_UINT64;
+  Entry.Addend = (UINTN)Ram - TCG_SCRATCH_PAGE;
+  Env->Pc = TCG_GUEST_PC + 0x24;
+  Env->X3 = 0x7FFFFFFFFFFFFFFFULL;
+  Result = ((QEMU_TCG_PROLOGUE)(UINTN)Buffer) (Env, Buffer + TCG_MEMORY_BLOCK_OFFSET);
+  if ((Result == 0) || (*Scratch != Env->X3) || (Env->X5 != Env->X3) ||
+      (Env->X4 != TCG_SCRATCH_PAGE + TCG_SCRATCH_OFFSET) || (Env->Pc != TCG_GUEST_PC + 0x38)) {
+    Status = EFI_DEVICE_ERROR;
+  } else {
+    Entry.WriteTag = MAX_UINT64;
+    *Scratch = 0;
+    Env->Pc = TCG_GUEST_PC + 0x24;
+    Result = ((QEMU_TCG_PROLOGUE)(UINTN)Buffer) (Env, Buffer + TCG_MEMORY_BLOCK_OFFSET);
+    if ((Result != 0) || (*Scratch != 0)) {
+      Status = EFI_DEVICE_ERROR;
+    } else {
+      // Permit the store but deny the following load. The patched slow path
+      // must return without reading through an invalid TLB entry.
+      Entry.WriteTag = TCG_SCRATCH_PAGE;
+      Entry.ReadTag = MAX_UINT64;
+      Env->Pc = TCG_GUEST_PC + 0x24;
+      Result = ((QEMU_TCG_PROLOGUE)(UINTN)Buffer) (Env, Buffer + TCG_MEMORY_BLOCK_OFFSET);
+      if ((Result != 0) || (*Scratch != Env->X3)) {
+        Status = EFI_DEVICE_ERROR;
+      }
+    }
+  }
+
+  FreeStatus = Services->FreePages (Ram, 1);
+  return EFI_ERROR (Status) ? Status : FreeStatus;
 }
 #endif
 
@@ -202,7 +274,7 @@ EfiMain (
   if (!EFI_ERROR (Status)) {
     SystemTable->ConOut->OutputString (
                            SystemTable->ConOut,
-                           L"PASS QEMU TCG captured AArch64 block in EFI\r\n"
+                           L"PASS QEMU TCG captured AArch64 blocks and guest RAM in EFI\r\n"
                            );
   }
 #endif
