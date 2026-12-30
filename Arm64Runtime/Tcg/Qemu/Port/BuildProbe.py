@@ -15,6 +15,7 @@ args = parser.parse_args()
 port = Path(__file__).resolve().parent
 upstream = port.parent / "Upstream"
 tcg = port.parents[1]
+loader = tcg.parent / "Loader"
 if args.efi and not (args.edk2 and args.zig):
     parser.error("--efi requires --edk2 and --zig")
 for line in (port / "UPSTREAM.sha256").read_text().splitlines():
@@ -38,15 +39,25 @@ sources = [upstream / "tcg" / f"{n}.c" for n in
 sources += [upstream / "util/interval-tree.c"]
 if args.efi:
     sources += [port / "Tests" / f"{n}.c" for n in
-                ("TcgProbe", "ProbeHost", "ProbeHelpers")]
+                ("TcgProbe", "TcgMemory", "TcgBranch", "ProbeHost", "ProbeHelpers")]
 for source in sources:
     obj = args.output / f"{source.stem}.obj"
     subprocess.run([args.clang, *gnu, "-c", str(source), "-o", str(obj)], check=True)
     objects.append(obj)
 if args.efi:
+    fixture_obj = args.output / "ProbeEntry.obj"
+    fixture = args.output / "ProbeEntry.efi"
+    subprocess.run([args.clang, "--target=aarch64-pc-windows-msvc", "-c",
+                    str(loader / "ProbeEntry.S"), "-o", str(fixture_obj)], check=True)
+    subprocess.run([str(args.zig), "lld-link", "/machine:arm64",
+                    "/subsystem:efi_application", "/entry:ProbeEntry", "/nodefaultlib",
+                    "/base:0x100000", f"/out:{fixture}", str(fixture_obj)], check=True)
+    (args.output / "ProbeEntryFixture.h").write_text(
+        "static const unsigned char mArm64Fixture[] = {" +
+        ",".join(str(b) for b in fixture.read_bytes()) + "};\n")
     msvc = ["--target=x86_64-pc-windows-msvc", "-fshort-wchar", *common,
-            f"-I{args.edk2}", f"-I{args.edk2 / 'X64'}"]
-    for source in (port / "Tests/ProbeEfi.c", port / "Tests/ProbeDecode.c",
+            f"-I{args.edk2}", f"-I{args.edk2 / 'X64'}", f"-I{args.output}"]
+    for source in (loader / "Arm64PeImage.c", port / "Tests/ProbeEfi.c", port / "Tests/ProbeDecode.c",
                    tcg / "Qemu/Decode/A64Decode.c", tcg / "X64JitCodePages.c"):
         obj = args.output / f"{source.stem}.obj"
         subprocess.run([args.clang, *msvc, "-c", str(source), "-o", str(obj)], check=True)

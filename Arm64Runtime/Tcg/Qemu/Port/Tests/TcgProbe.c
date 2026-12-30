@@ -12,10 +12,12 @@
 #include "exec/translation-block.h"
 #include "tcg-internal.h"
 #include "ProbeDecode.h"
+#include "TcgMemory.h"
+#include "TcgBranch.h"
 
 extern void *oc_probe_code_buffer;
 extern size_t oc_probe_code_size;
-static TranslationBlock ProbeTb[64];
+static TranslationBlock ProbeTb[128];
 static size_t NextOffset;
 static bool Initialized;
 
@@ -62,12 +64,12 @@ int OcTcgProbePrepare(void *buffer, size_t size, const unsigned *words,
     TCGv_i64 value, original;
     int length;
 
-    if (!buffer || size < 8192 || !words || !count || count > 16 || index >= 64)
+    if (!buffer || size < 8192 || !words || !count || count > 16 || index >= 128)
         return -1;
     if (ProbeTb[index].tc.ptr) return -1;
     for (size_t i = 0; i < count; i++) {
         if (OcProbeDecode(words[i], &decoded[i]) != 0) return -1;
-        if ((decoded[i].kind == OcProbeB || decoded[i].kind == OcProbeBl) &&
+        if (OcProbeIsBranch(decoded[i].kind) &&
             i + 1 != count) return -1;
     }
     if (!Initialized) {
@@ -91,14 +93,11 @@ int OcTcgProbePrepare(void *buffer, size_t size, const unsigned *words,
         OcProbeInstruction d = decoded[i];
         tcg_gen_insn_start(i * 4, 0, 0);
         if (d.kind == OcProbeNop) continue;
-        if (d.kind == OcProbeB || d.kind == OcProbeBl) {
-            if (d.kind == OcProbeBl) {
-                tcg_gen_ld_i64(value, tcg_env, 32 * sizeof(uint64_t));
-                tcg_gen_addi_i64(value, value, count * 4);
-                tcg_gen_st_i64(value, tcg_env, 30 * sizeof(uint64_t));
-            }
+        if (d.kind == OcProbeLdr || d.kind == OcProbeStr) {
+            OcTcgEmitMemory(&d, i);
             continue;
         }
+        if (OcProbeIsBranch(d.kind)) continue;
         if (d.kind == OcProbeMovz) {
             tcg_gen_movi_i64(value, (uint64_t)(unsigned)d.immediate << d.shift);
         } else if (d.kind == OcProbeMovk) {
@@ -117,12 +116,13 @@ int OcTcgProbePrepare(void *buffer, size_t size, const unsigned *words,
         if (d.width == 32) tcg_gen_ext32u_i64(value, value);
         if (d.rd != 31) tcg_gen_st_i64(value, tcg_env, d.rd * sizeof(uint64_t));
     }
-    tcg_gen_ld_i64(value, tcg_env, 32 * sizeof(uint64_t));
-    int64_t delta = count * 4;
-    if (decoded[count - 1].kind == OcProbeB || decoded[count - 1].kind == OcProbeBl)
-        delta = (int64_t)((count - 1) * 4) + decoded[count - 1].immediate;
-    tcg_gen_addi_i64(value, value, delta);
-    tcg_gen_st_i64(value, tcg_env, 32 * sizeof(uint64_t));
+    if (OcProbeIsBranch(decoded[count - 1].kind)) {
+        OcTcgEmitBranch(&decoded[count - 1], count);
+    } else {
+        tcg_gen_ld_i64(value, tcg_env, 32 * sizeof(uint64_t));
+        tcg_gen_addi_i64(value, value, count * 4);
+        tcg_gen_st_i64(value, tcg_env, 32 * sizeof(uint64_t));
+    }
     tcg_temp_free_i64(original);
     tcg_temp_free_i64(value);
     tcg_gen_exit_tb(NULL, 0);
@@ -134,6 +134,6 @@ int OcTcgProbePrepare(void *buffer, size_t size, const unsigned *words,
 
 uintptr_t OcTcgProbeExecute(void *state, unsigned index)
 {
-    if (!Initialized || index >= 64 || !ProbeTb[index].tc.ptr) __builtin_trap();
+    if (!Initialized || index >= 128 || !ProbeTb[index].tc.ptr) __builtin_trap();
     return tcg_qemu_tb_exec((CPUArchState *)state, ProbeTb[index].tc.ptr);
 }

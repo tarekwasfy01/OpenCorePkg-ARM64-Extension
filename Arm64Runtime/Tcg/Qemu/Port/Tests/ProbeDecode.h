@@ -4,10 +4,16 @@
  */
 #ifndef OC_PROBE_DECODE_H
 #define OC_PROBE_DECODE_H
-enum { OcProbeMovz, OcProbeMovk, OcProbeAdd, OcProbeSub, OcProbeNop, OcProbeB, OcProbeBl, OcProbeAdds, OcProbeSubs };
+enum { OcProbeMovz, OcProbeMovk, OcProbeAdd, OcProbeSub, OcProbeNop, OcProbeB, OcProbeBl, OcProbeAdds, OcProbeSubs, OcProbeLdr, OcProbeStr,
+       OcProbeBCond, OcProbeCb, OcProbeTb, OcProbeBr, OcProbeBlr, OcProbeRet };
 typedef struct {
-    unsigned kind, rd, rn, shift, width;
+    unsigned kind, rd, rn, shift, width, sign, extend, condition, bit;
     int immediate;
 } OcProbeInstruction;
+static inline int OcProbeIsBranch(unsigned kind) {
+    return kind == OcProbeB || kind == OcProbeBl || kind == OcProbeBCond ||
+           kind == OcProbeCb || kind == OcProbeTb || kind == OcProbeBr ||
+           kind == OcProbeBlr || kind == OcProbeRet;
+}
 int OcProbeDecode(unsigned word, OcProbeInstruction *out);
 #endif
