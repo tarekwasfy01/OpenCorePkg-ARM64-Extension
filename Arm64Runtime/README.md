@@ -46,6 +46,8 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
   not yet self-contained OpenCore tests or CI jobs.
 - [Implementation status and next gates](Docs/Implementation-Status.md) tracks
   each work front, its current evidence and the next acceptance criterion.
+- [Implementation roadmap](Docs/Implementation-Roadmap.md) sequences the
+  runtime, device, boot, plist, compatibility and benchmark milestones.
 
 ## Planned layout
 

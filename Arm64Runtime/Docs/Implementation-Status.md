@@ -33,6 +33,10 @@ are in [`TCG-Integration-Audit.md`](TCG-Integration-Audit.md). Native x86-64
 JIT is selected; implementation of the ARM translator and its QEMU runtime
 closure remains open.
 
+The full gated sequence from the current JIT page primitive through ARM64 EFI,
+platform devices, Apple boot, plist capabilities, compatibility bridges and
+benchmarks is in [`Implementation-Roadmap.md`](Implementation-Roadmap.md).
+
 ## Immediate sequence
 
 1. Keep the existing picker, policy, host bridge and EFI fixture checks green.
