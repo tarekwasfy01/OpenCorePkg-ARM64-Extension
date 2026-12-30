@@ -49,12 +49,38 @@ or provide Recovery installation. Host requirements include x86-64 Linux,
 QEMU TCG, a working Vulkan driver, and usable `/dev/udmabuf`; reims-vgpu maps
 shared guest RAM through udmabuf for its graphics device. The experiment's
 README reports 7.3 GiB in its build work tree, plus 2.7 GiB for its Rust
-toolchains and Cargo cache. That build was not run here: the current host is
-macOS 25.6 on x86-64, the installed QEMU 11.2.0 binary has TCG but does not
-register a `vmapple` machine, and the workspace has no `disk.img`, `aux.img`,
-trimmed aux image, or `AVPBooter.vmapple2.bin`. Internal free space was about
-2.3 GiB during the check, below the README's reported 10 GiB build requirement.
-The required Linux/Vulkan/udmabuf environment is also absent.
+toolchains and Cargo cache. That older pinned build was not run here: the
+installed QEMU 11.2.0 binary has TCG but does not register a `vmapple` machine,
+and internal free space was about 2.3 GiB during the check, below the README's
+reported 10 GiB build requirement. The workspace also has no prepared guest
+images. The newer `reims-ctl` IPSW route can create those images on an eligible
+Linux host, but the required Linux/Vulkan/udmabuf environment is absent here.
+
+## Newer reims-ctl route and host boundary
+
+The current [`reims-vgpu` project](https://github.com/steelbrain/reims-vgpu)
+has grown beyond the older experiment runner above. Its `reims-ctl` can create
+an Apple-silicon guest from an Apple IPSW on x86-64 Linux, so the operator does
+not need to bring an already-installed `disk.img`, `aux.img`, and ECID. The
+older `experiment-macOS-arm64-on-linux-x86` scripts still use that prepared
+VM format; these are two different workflows. The current reims-vgpu path
+builds its own QEMU `vmapple` machine, Ambrosia firmware, and graphics device.
+
+The current support notes say x86-64 Linux can run Apple-silicon macOS 14 and
+later under TCG (or Rootstock where that path is available), and that the
+Reims GPU path requires Linux 7.2 or newer and Vulkan/udmabuf support. Its
+macOS-host ARM guest path requires Apple silicon and macOS 26 or newer. This
+workspace is an Intel Mac on macOS 25.6, so installing the Mac build does not
+provide the ARM guest path here. The `reims-ctl` IPSW route is the more current
+candidate for a suitable Linux x86 host; the older prepared-image recipe is
+still useful for reproducing the project's pinned benchmark report.
+
+A local attempt to enable only stock QEMU 11.2's `vmapple` Kconfig for TCG
+failed during Meson configuration: `VMAPPLE` selects `MAC_PVG_MMIO`, while that
+symbol depends on `MAC_PVG`; stock QEMU sets `MAC_PVG` only for an available
+HVF target. I restored the stock QEMU source and regenerated its original
+build configuration. This confirms that the Reims branch's graphics backend
+and its build integration are part of the port, not optional OpenCore settings.
 
 ### QEMU changes recorded by the experiment
 
