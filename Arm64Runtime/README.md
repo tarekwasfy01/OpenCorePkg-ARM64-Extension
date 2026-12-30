@@ -26,6 +26,8 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
 - [External project and plist map](Docs/External-Projects.md) compares
   HackintARM, ProjectMalum, Stambha, rv8 and ScarletNX, and defines when future
   machine/device settings are ready to expose.
+- [TCG integration audit](Docs/TCG-Integration-Audit.md) records the QEMU 11.2
+  source closure and the remaining in-process runtime design choices.
 - [Hybrid x86 kext execution](Docs/Hybrid-Kext-Execution.md) explains why a
   normal Intel kext cannot be switched on inside an ARM64 XNU guest and what
   narrower host-device bridge could be built instead.

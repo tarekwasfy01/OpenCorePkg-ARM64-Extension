@@ -27,6 +27,11 @@ options are in [`External-Projects.md`](External-Projects.md). No new device
 settings were added because the provider currently has no emulated hardware
 capabilities to configure.
 
+The concrete QEMU 11.2 dependency audit and remaining adapter decisions are in
+[`TCG-Integration-Audit.md`](TCG-Integration-Audit.md). Native x86-64 JIT is
+selected; those embedding and memory-model choices remain open for the human
+design review required by the local QEMU contribution rules.
+
 ## Immediate sequence
 
 1. Keep the existing picker, policy, host bridge and EFI fixture checks green.
