@@ -18,6 +18,8 @@
   RuntimeConfig.c
   RuntimeBackend.c
   GuestMemory.c
+  GuestVirtualMemory.c
+  Mmu/Stage1.c
   BlockIndex.c
   Qemu/CpuInfo.c
   Qemu/Decode/A64Decode.c

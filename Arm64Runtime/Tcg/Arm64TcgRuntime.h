@@ -11,6 +11,7 @@
 #define ARM64_TCG_RUNTIME_H
 
 #include <Uefi.h>
+#include "Mmu/Stage1.h"
 
 #define ARM64_TCG_RUNTIME_ABI_VERSION  1U
 #define ARM64_TCG_DEFAULT_BLOCK_LIMIT  256U
@@ -104,6 +105,21 @@ Arm64TcgRuntimeRunBlock (
   IN OUT ARM64_TCG_CPU_STATE     *Cpu,
   IN     UINT32                   MaxInstructions,
   OUT    ARM64_TCG_EXIT          *Exit
+  );
+
+/**
+  Enable bounded EL1 stage-1 translation for subsequent block fetches and
+  loads/stores. Pass NULL for an unavailable region. Passing both NULL
+  restores flat addressing. Configurations are copied into the runtime.
+
+  The caller must reject unsupported architectural features before calling.
+**/
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetTranslation (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN CONST OcS1Config     *Lower OPTIONAL,
+  IN CONST OcS1Config     *Upper OPTIONAL
   );
 
 /**

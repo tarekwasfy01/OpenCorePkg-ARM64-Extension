@@ -24,6 +24,8 @@ for source in \
   "$repo_root/Arm64Runtime/Tcg/RuntimeConfig.c" \
   "$repo_root/Arm64Runtime/Tcg/RuntimeBackend.c" \
   "$repo_root/Arm64Runtime/Tcg/GuestMemory.c" \
+  "$repo_root/Arm64Runtime/Tcg/GuestVirtualMemory.c" \
+  "$repo_root/Arm64Runtime/Tcg/Mmu/Stage1.c" \
   "$repo_root/Arm64Runtime/Tcg/BlockIndex.c" \
   "$repo_root/Arm64Runtime/Tcg/Qemu/CpuInfo.c" \
   "$repo_root/Arm64Runtime/Tcg/Qemu/Decode/A64Decode.c" \
@@ -33,6 +35,7 @@ for source in \
   "$repo_root/Arm64Runtime/Tcg/Tests/A64DecodeTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/ScalarEmitterTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/RuntimeExecutionTest.c" \
+  "$repo_root/Arm64Runtime/Tcg/Tests/VirtualMemoryTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/JitCodePagesTestEfi.c"; do
   object="$tmp_root/$(basename "$source" .c).obj"
   clang --target=x86_64-pc-windows-msvc -std=c11 -O2 -ffreestanding -fshort-wchar \
@@ -44,11 +47,11 @@ done
   /machine:x64 /dynamicbase \
   /out:"$tmp_root/esp/EFI/BOOT/BOOTX64.EFI" \
   "$tmp_root/X64JitCodePages.obj" "$tmp_root/RuntimeConfig.obj" "$tmp_root/RuntimeBackend.obj" \
-  "$tmp_root/GuestMemory.obj" "$tmp_root/BlockIndex.obj" "$tmp_root/CpuInfo.obj" \
+  "$tmp_root/GuestMemory.obj" "$tmp_root/GuestVirtualMemory.obj" "$tmp_root/Stage1.obj" "$tmp_root/BlockIndex.obj" "$tmp_root/CpuInfo.obj" \
   "$tmp_root/BlockIndexTest.obj" \
   "$tmp_root/A64Decode.obj" "$tmp_root/A64DecodeTest.obj" \
   "$tmp_root/ScalarEmitter.obj" "$tmp_root/ScalarEmitterTest.obj" \
-  "$tmp_root/RuntimeExecutionTest.obj" \
+  "$tmp_root/RuntimeExecutionTest.obj" "$tmp_root/VirtualMemoryTest.obj" \
   "$tmp_root/AbiCompileTest.obj" \
   "$tmp_root/JitCodePagesTestEfi.obj"
 

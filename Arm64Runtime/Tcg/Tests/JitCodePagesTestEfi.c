@@ -19,6 +19,8 @@ typedef UINT32 (EFIAPI *JIT_PROBE)(VOID);
 EFI_BOOT_SERVICES *gBS;
 extern UINTN mRuntimeFailureStage;
 
+EFI_STATUS EFIAPI Arm64TcgTestVirtualMemory (IN EFI_BOOT_SERVICES *Services);
+
 EFI_STATUS
 EFIAPI
 Arm64TcgTestBlockIndex (
@@ -233,6 +235,12 @@ EfiMain (
   }
 
   SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS EFI runtime execution\r\n");
+  Status = Arm64TcgTestVirtualMemory (SystemTable->BootServices);
+  if (EFI_ERROR (Status)) {
+    SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL EFI virtual memory\r\n");
+    return Status;
+  }
+  SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS EFI virtual memory\r\n");
   Status = Arm64TcgTestBlockIndex ();
   if (EFI_ERROR (Status)) {
     SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL TCG block index\r\n");

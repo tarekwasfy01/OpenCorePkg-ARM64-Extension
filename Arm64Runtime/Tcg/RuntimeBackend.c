@@ -10,6 +10,7 @@
 #include <Library/UefiBootServicesTableLib.h>
 #include "Arm64TcgRuntime.h"
 #include "GuestMemory.h"
+#include "GuestVirtualMemory.h"
 #include "X64JitCodePages.h"
 #include "Qemu/Decode/A64Decode.h"
 #include "Qemu/Emitter/ScalarEmitter.h"
@@ -17,6 +18,10 @@
 struct ARM64_TCG_RUNTIME {
   ARM64_TCG_RUNTIME_CONFIG  Config;
   ARM64_X64_JIT_CODE_PAGES  Code;
+  OcS1Config                 Lower;
+  OcS1Config                 Upper;
+  BOOLEAN                    HasLower;
+  BOOLEAN                    HasUpper;
 };
 
 EFI_STATUS
@@ -64,6 +69,52 @@ Arm64TcgRuntimeCreate (
   return EFI_SUCCESS;
 }
 
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetTranslation (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN CONST OcS1Config     *Lower OPTIONAL,
+  IN CONST OcS1Config     *Upper OPTIONAL
+  )
+{
+  if ((Runtime == NULL) ||
+      ((Lower != NULL) && (!OcS1ValidConfig (Lower) || (Lower->upper != 0))) ||
+      ((Upper != NULL) && (!OcS1ValidConfig (Upper) || (Upper->upper != 1)))) {
+    return EFI_INVALID_PARAMETER;
+  }
+  Runtime->HasLower = Lower != NULL;
+  Runtime->HasUpper = Upper != NULL;
+  if (Lower != NULL) Runtime->Lower = *Lower;
+  if (Upper != NULL) Runtime->Upper = *Upper;
+  return EFI_SUCCESS;
+}
+
+/* Resolve a fetch or data access using the selected translation regime. */
+STATIC EFI_STATUS
+ResolveAccess (
+  IN  ARM64_TCG_RUNTIME *Runtime,
+  IN  UINT64             Address,
+  IN  UINTN              Length,
+  IN  OcS1Access         Access,
+  OUT VOID             **Span
+  )
+{
+  CONST OcS1Config *Translation;
+  OcS1Result Result;
+  if (!Runtime->HasLower && !Runtime->HasUpper) {
+    return Arm64TcgResolveSpan (&Runtime->Config, Address, Length, Span);
+  }
+  if ((Address >> 63) != 0) {
+    if (!Runtime->HasUpper) return EFI_NO_MAPPING;
+    Translation = &Runtime->Upper;
+  } else {
+    if (!Runtime->HasLower) return EFI_NO_MAPPING;
+    Translation = &Runtime->Lower;
+  }
+  return Arm64TcgResolveVirtualSpan (&Runtime->Config, Translation, Address, Length,
+                                     Access, Span, &Result);
+}
+
 typedef VOID (EFIAPI *ARM64_STRAIGHT_FUNCTION)(ARM64_TCG_CPU_STATE *Cpu);
 typedef VOID (EFIAPI *ARM64_MEMORY_FUNCTION)(ARM64_TCG_CPU_STATE *Cpu, VOID *Span);
 
@@ -107,7 +158,7 @@ Arm64TcgRuntimeRunBlock (
   DataSpan = NULL;
   MemoryBlock = FALSE;
   while (Count < Limit) {
-    Status = Arm64TcgResolveSpan (&Runtime->Config, Address, 4, (VOID **)&Bytes);
+    Status = ResolveAccess (Runtime, Address, 4, OcS1Execute, (VOID **)&Bytes);
     if (EFI_ERROR (Status)) {
       if (Count == 0) {
         Exit->Reason = Arm64TcgExitMemoryFault;
@@ -133,7 +184,8 @@ Arm64TcgRuntimeRunBlock (
 
       DataAddress = (Decoded.Rn == 31 ? Cpu->Sp : Cpu->X[Decoded.Rn]) +
                     (UINT64)(INT64)Decoded.Immediate;
-      Status = Arm64TcgResolveSpan (&Runtime->Config, DataAddress, (UINTN)1 << Decoded.Width, &DataSpan);
+      Status = ResolveAccess (Runtime, DataAddress, (UINTN)1 << Decoded.Width,
+                              Decoded.Kind == OcA64Ldr ? OcS1Read : OcS1Write, &DataSpan);
       if (EFI_ERROR (Status)) {
         Exit->Reason = Arm64TcgExitMemoryFault;
         Exit->Far = DataAddress;
