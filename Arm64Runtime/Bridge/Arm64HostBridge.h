@@ -41,6 +41,8 @@ typedef enum ARM64_HOST_BRIDGE_OPERATION_ {
 #define ARM64_HOST_BRIDGE_BUFFER_HOST_WRITE  BIT1
 #define ARM64_HOST_BRIDGE_BUFFER_MASK        (ARM64_HOST_BRIDGE_BUFFER_HOST_READ | ARM64_HOST_BRIDGE_BUFFER_HOST_WRITE)
 
+#define ARM64_HOST_BRIDGE_MAX_SERVICES       7U
+
 /**
   Request copied from guest RAM before the host examines it.
 
@@ -69,7 +71,7 @@ typedef struct {
   UINT16    Version;
   UINT16    HeaderSize;
   UINT64    RequestId;
-  EFI_STATUS Status;
+  UINT64    Status;       ///< EFI_STATUS value widened to keep the wire ABI fixed-width.
   UINT32    ResultCode;
   UINT32    BufferLength;
   UINT32    Reserved;
@@ -77,6 +79,30 @@ typedef struct {
 
 STATIC_ASSERT (sizeof (ARM64_HOST_BRIDGE_REQUEST_V1) == 48, "Bridge request ABI size changed");
 STATIC_ASSERT (sizeof (ARM64_HOST_BRIDGE_RESPONSE_V1) == 40, "Bridge response ABI size changed");
+
+/** Device-service callback invoked only after request and RAM checks pass. */
+typedef EFI_STATUS (EFIAPI *ARM64_HOST_BRIDGE_SERVICE_HANDLER)(
+  IN  VOID     *HandlerContext,
+  IN  UINT16   Operation,
+  IN  UINT32   RequestCode,
+  IN  UINT16   BufferAccess,
+  IN  VOID     *Buffer,
+  IN  UINT32   BufferSize,
+  OUT UINT32   *Transferred,
+  OUT UINT32   *ResultCode
+  );
+
+typedef struct {
+  ARM64_HOST_BRIDGE_SERVICE_HANDLER  Handler;
+  VOID                               *HandlerContext;
+} ARM64_HOST_BRIDGE_SERVICE_ENTRY;
+
+/** State owned by one translated guest. Calls into this state must be serialized. */
+typedef struct {
+  UINT8                             *GuestRam;
+  UINT64                             GuestRamSize;
+  ARM64_HOST_BRIDGE_SERVICE_ENTRY    Services[ARM64_HOST_BRIDGE_MAX_SERVICES];
+} ARM64_HOST_BRIDGE_CONTEXT;
 
 /**
   Validate a copied request and its guest-RAM buffer span.
@@ -115,6 +141,44 @@ Arm64HostBridgeValidateGuestSpan (
   IN UINT64  GuestRamSize,
   IN UINT64  Offset,
   IN UINT64  Length
+  );
+
+/** Initialize bridge state for one guest RAM allocation. */
+EFI_STATUS
+EFIAPI
+Arm64HostBridgeInitialize (
+  OUT ARM64_HOST_BRIDGE_CONTEXT  *Context,
+  IN  VOID                       *GuestRam,
+  IN  UINT64                      GuestRamSize
+  );
+
+/** Register one service before guest execution begins. Duplicate registration is refused. */
+EFI_STATUS
+EFIAPI
+Arm64HostBridgeRegisterService (
+  IN OUT ARM64_HOST_BRIDGE_CONTEXT        *Context,
+  IN     ARM64_HOST_BRIDGE_SERVICE        Service,
+  IN     ARM64_HOST_BRIDGE_SERVICE_HANDLER Handler,
+  IN     VOID                             *HandlerContext
+  );
+
+/** Validate, dispatch and answer one HVC request for a serialized guest. */
+EFI_STATUS
+EFIAPI
+Arm64HostBridgeDispatch (
+  IN OUT ARM64_HOST_BRIDGE_CONTEXT  *Context,
+  IN     UINT64                     RequestOffset,
+  IN     UINT64                     ResponseOffset
+  );
+
+/** Handle the HVC immediate decoded by a future TCG exception hook. */
+EFI_STATUS
+EFIAPI
+Arm64HostBridgeHandleHvc (
+  IN OUT ARM64_HOST_BRIDGE_CONTEXT  *Context,
+  IN     UINT16                     Immediate,
+  IN OUT UINT64                     *X0RequestOffsetAndStatus,
+  IN     UINT64                     X1ResponseOffset
   );
 
 #endif // ARM64_HOST_BRIDGE_H

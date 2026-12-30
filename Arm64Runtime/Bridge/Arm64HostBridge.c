@@ -1,5 +1,5 @@
 /** @file
-  Validation for the versioned ARM64 guest-to-host device bridge.
+  Validation and dispatch for the ARM64 guest-to-host device bridge.
 
   SPDX-License-Identifier: GPL-2.0-or-later
 **/
@@ -25,6 +25,38 @@ InternalHasNoBuffer (
   return (Request->BufferOffset == 0) &&
          (Request->BufferLength == 0) &&
          (Request->BufferAccess == 0);
+}
+
+STATIC
+VOID
+InternalCopyBytes (
+  OUT VOID        *Destination,
+  IN  CONST VOID  *Source,
+  IN  UINTN        Size
+  )
+{
+  UINT8        *DestinationBytes;
+  CONST UINT8  *SourceBytes;
+  UINTN        Index;
+
+  DestinationBytes = (UINT8 *)Destination;
+  SourceBytes      = (CONST UINT8 *)Source;
+  for (Index = 0; Index < Size; ++Index) {
+    DestinationBytes[Index] = SourceBytes[Index];
+  }
+}
+
+STATIC
+BOOLEAN
+InternalSpansOverlap (
+  IN UINT64  FirstOffset,
+  IN UINT64  FirstLength,
+  IN UINT64  SecondOffset,
+  IN UINT64  SecondLength
+  )
+{
+  return (FirstOffset < (SecondOffset + SecondLength)) &&
+         (SecondOffset < (FirstOffset + FirstLength));
 }
 
 EFI_STATUS
@@ -75,6 +107,7 @@ Arm64HostBridgeValidateRequest (
           (Request->RequestCode != 0) || !InternalHasNoBuffer (Request)) {
         return EFI_INVALID_PARAMETER;
       }
+
       return EFI_SUCCESS;
 
     case Arm64HostBridgeOperationOpen:
@@ -83,6 +116,7 @@ Arm64HostBridgeValidateRequest (
           (Request->RequestCode != 0) || !InternalHasNoBuffer (Request)) {
         return EFI_INVALID_PARAMETER;
       }
+
       return EFI_SUCCESS;
 
     case Arm64HostBridgeOperationCall:
@@ -114,4 +148,209 @@ Arm64HostBridgeValidateRequest (
     default:
       return EFI_UNSUPPORTED;
   }
+}
+
+EFI_STATUS
+EFIAPI
+Arm64HostBridgeInitialize (
+  OUT ARM64_HOST_BRIDGE_CONTEXT  *Context,
+  IN  VOID                       *GuestRam,
+  IN  UINT64                      GuestRamSize
+  )
+{
+  UINTN  Index;
+
+  if ((Context == NULL) || (GuestRam == NULL) || (GuestRamSize == 0)) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  Context->GuestRam     = (UINT8 *)GuestRam;
+  Context->GuestRamSize = GuestRamSize;
+  for (Index = 0; Index < ARM64_HOST_BRIDGE_MAX_SERVICES; ++Index) {
+    Context->Services[Index].Handler        = NULL;
+    Context->Services[Index].HandlerContext = NULL;
+  }
+
+  return EFI_SUCCESS;
+}
+
+EFI_STATUS
+EFIAPI
+Arm64HostBridgeRegisterService (
+  IN OUT ARM64_HOST_BRIDGE_CONTEXT         *Context,
+  IN     ARM64_HOST_BRIDGE_SERVICE         Service,
+  IN     ARM64_HOST_BRIDGE_SERVICE_HANDLER Handler,
+  IN     VOID                              *HandlerContext
+  )
+{
+  UINTN  Index;
+
+  if ((Context == NULL) || (Context->GuestRam == NULL) ||
+      !InternalIsKnownService (Service) || (Handler == NULL)) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  Index = (UINTN)Service - 1;
+  if (Context->Services[Index].Handler != NULL) {
+    return EFI_ALREADY_STARTED;
+  }
+
+  Context->Services[Index].Handler        = Handler;
+  Context->Services[Index].HandlerContext = HandlerContext;
+  return EFI_SUCCESS;
+}
+
+EFI_STATUS
+EFIAPI
+Arm64HostBridgeDispatch (
+  IN OUT ARM64_HOST_BRIDGE_CONTEXT  *Context,
+  IN     UINT64                     RequestOffset,
+  IN     UINT64                     ResponseOffset
+  )
+{
+  ARM64_HOST_BRIDGE_REQUEST_V1     Request;
+  ARM64_HOST_BRIDGE_RESPONSE_V1    Response;
+  ARM64_HOST_BRIDGE_SERVICE_ENTRY  *Service;
+  UINT64                           BufferOffset;
+  UINT32                           Transferred;
+  UINT32                           ResultCode;
+  UINT32                           ServiceMask;
+  UINTN                            Index;
+  EFI_STATUS                       Status;
+  VOID                             *Buffer;
+
+  if ((Context == NULL) || (Context->GuestRam == NULL)) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  Status = Arm64HostBridgeValidateGuestSpan (
+             Context->GuestRamSize,
+             ResponseOffset,
+             sizeof (Response)
+             );
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  Response = (ARM64_HOST_BRIDGE_RESPONSE_V1){ 0 };
+  Response.Signature  = ARM64_HOST_BRIDGE_SIGNATURE;
+  Response.Version    = ARM64_HOST_BRIDGE_VERSION;
+  Response.HeaderSize = sizeof (Response);
+
+  Status = Arm64HostBridgeValidateGuestSpan (
+             Context->GuestRamSize,
+             RequestOffset,
+             sizeof (Request)
+             );
+  if (EFI_ERROR (Status) ||
+      InternalSpansOverlap (RequestOffset, sizeof (Request), ResponseOffset, sizeof (Response))) {
+    Response.Status = EFI_BAD_BUFFER_SIZE;
+    InternalCopyBytes (
+      Context->GuestRam + ResponseOffset,
+      &Response,
+      sizeof (Response)
+      );
+    return Response.Status;
+  }
+
+  InternalCopyBytes (&Request, Context->GuestRam + RequestOffset, sizeof (Request));
+  Response.RequestId = Request.RequestId;
+  Status = Arm64HostBridgeValidateRequest (
+             &Request,
+             sizeof (Request),
+             Context->GuestRamSize,
+             &BufferOffset
+             );
+  if (EFI_ERROR (Status) ||
+      ((Request.BufferLength != 0) &&
+       (InternalSpansOverlap (BufferOffset, Request.BufferLength, RequestOffset, sizeof (Request)) ||
+        InternalSpansOverlap (BufferOffset, Request.BufferLength, ResponseOffset, sizeof (Response))))) {
+    Response.Status = EFI_ERROR (Status) ? Status : EFI_INVALID_PARAMETER;
+    InternalCopyBytes (
+      Context->GuestRam + ResponseOffset,
+      &Response,
+      sizeof (Response)
+      );
+    return Response.Status;
+  }
+
+  if (Request.Operation == Arm64HostBridgeOperationDiscover) {
+    ServiceMask = 0;
+    if (Request.Service == 0) {
+      for (Index = 0; Index < ARM64_HOST_BRIDGE_MAX_SERVICES; ++Index) {
+        if (Context->Services[Index].Handler != NULL) {
+          ServiceMask |= (UINT32)BIT0 << Index;
+        }
+      }
+
+      Response.ResultCode = ServiceMask;
+    } else {
+      Service = &Context->Services[Request.Service - 1];
+      Response.ResultCode = (Service->Handler != NULL) ? 1 : 0;
+    }
+
+    Response.Status = EFI_SUCCESS;
+  } else {
+    Service = &Context->Services[Request.Service - 1];
+    if (Service->Handler == NULL) {
+      Response.Status = EFI_NOT_FOUND;
+    } else {
+      Buffer      = (Request.BufferLength == 0) ? NULL : Context->GuestRam + BufferOffset;
+      Transferred = 0;
+      ResultCode  = 0;
+      Status      = Service->Handler (
+                      Service->HandlerContext,
+                      Request.Operation,
+                      Request.RequestCode,
+                      Request.BufferAccess,
+                      Buffer,
+                      Request.BufferLength,
+                      &Transferred,
+                      &ResultCode
+                      );
+      if (Transferred > Request.BufferLength) {
+        Status      = EFI_BAD_BUFFER_SIZE;
+        Transferred = 0;
+      }
+
+      Response.Status       = Status;
+      Response.ResultCode   = ResultCode;
+      Response.BufferLength = Transferred;
+    }
+  }
+
+  InternalCopyBytes (
+    Context->GuestRam + ResponseOffset,
+    &Response,
+    sizeof (Response)
+    );
+  return Response.Status;
+}
+
+EFI_STATUS
+EFIAPI
+Arm64HostBridgeHandleHvc (
+  IN OUT ARM64_HOST_BRIDGE_CONTEXT  *Context,
+  IN     UINT16                     Immediate,
+  IN OUT UINT64                     *X0RequestOffsetAndStatus,
+  IN     UINT64                     X1ResponseOffset
+  )
+{
+  EFI_STATUS  Status;
+
+  if ((Context == NULL) || (X0RequestOffsetAndStatus == NULL)) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  if (Immediate != ARM64_HOST_BRIDGE_HVC_IMMEDIATE) {
+    return EFI_UNSUPPORTED;
+  }
+
+  Status                    = Arm64HostBridgeDispatch (
+                                Context,
+                                *X0RequestOffsetAndStatus,
+                                X1ResponseOffset
+                                );
+  *X0RequestOffsetAndStatus = (UINT64)Status;
+  return Status;
 }

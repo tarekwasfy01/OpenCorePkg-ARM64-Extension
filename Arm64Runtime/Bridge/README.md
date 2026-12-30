@@ -16,8 +16,10 @@ guest-RAM copy routine. An adapter must never cast a guest-provided integer to
 a host pointer or call an arbitrary guest-supplied function address.
 
 The service identifiers reserve device classes for block, network, USB, audio,
-input, entropy and display. They do not claim those services exist. Each
-service becomes available only when an implementation and tests are added.
+input, entropy and display. They do not claim those services exist. The host
+dispatcher is implemented and host-tested; production device adapters and the
+TCG HVC exception hook are still absent. A service becomes available to a
+guest only after an adapter is registered by a real provider.
 
 This is a bridge ABI foundation, not a way to load an arbitrary x86-64 macOS
 kext into ARM64 XNU. A per-device adapter can expose a narrow operation set to
@@ -34,6 +36,8 @@ With EDK II headers and clang available, run the host-side validator test:
 Arm64Runtime/Bridge/Tests/run.sh
 ```
 
-The 15 checks cover envelope shape, operation/service values, flags, request
-IDs, maximum transfer size and guest-RAM bounds. They do not execute HVCs,
-dispatch a device service, or load a kext.
+The 15 validator checks cover envelope shape, operation/service values, flags,
+request IDs, maximum transfer size and guest-RAM bounds. Dispatcher checks
+cover service registration, discovery, checked calls, missing adapters and
+request/response overlap. They do not execute HVCs, provide production device
+services, or load a kext.

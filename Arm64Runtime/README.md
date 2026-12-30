@@ -17,8 +17,9 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
   into this directory. They must be modeled behind explicit configuration and
   tested per device.
 - `Bridge/` now contains a validated, versioned guest-to-host device-call ABI
-  and host unit checks. No service dispatcher, x86 kext loader, or ARM64 guest
-  call site is connected yet; the service IDs are reservations, not features.
+  plus a host service dispatcher and unit checks. The dispatcher is not called
+  by TCG yet, and no production device adapters or ARM64 guest call site are
+  connected. Service IDs are reservations, not available guest features.
 - [HackintARM porting map](Docs/HackintARM-Porting-Map.md) records which parts
   are architectural references and which need a new x86-hosted implementation.
 - [Hybrid x86 kext execution](Docs/Hybrid-Kext-Execution.md) explains why a
