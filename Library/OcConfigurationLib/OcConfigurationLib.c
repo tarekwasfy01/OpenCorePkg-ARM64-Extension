@@ -89,6 +89,7 @@ OC_STRUCTORS (OC_UEFI_PROTOCOL_OVERRIDES, ())
 OC_STRUCTORS (OC_UEFI_RSVD_ENTRY, ())
 OC_ARRAY_STRUCTORS (OC_UEFI_RSVD_ARRAY)
 OC_STRUCTORS (OC_UEFI_QUIRKS, ())
+OC_STRUCTORS (OC_UEFI_ARM64_RUNTIME, ())
 OC_STRUCTORS (OC_UEFI_CONFIG, ())
 
 OC_STRUCTORS (OC_GLOBAL_CONFIG, ())
@@ -868,9 +869,16 @@ OC_SCHEMA
 
 STATIC
 OC_SCHEMA
+  mUefiArm64RuntimeSchemaEntry[] = {
+  OC_SCHEMA_STRING_IN ("Mode", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.Mode)
+};
+
+STATIC
+OC_SCHEMA
   mUefiConfigurationSchema[] = {
   OC_SCHEMA_DICT ("APFS",                 mUefiApfsSchema),
   OC_SCHEMA_DICT ("AppleInput",           mUefiAppleInputSchema),
+  OC_SCHEMA_DICT ("Arm64Runtime",         mUefiArm64RuntimeSchemaEntry),
   OC_SCHEMA_DICT ("Audio",                mUefiAudioSchema),
   OC_SCHEMA_BOOLEAN_IN ("ConnectDrivers", OC_GLOBAL_CONFIG,             Uefi.ConnectDrivers),
   OC_SCHEMA_ARRAY_IN ("Drivers",          OC_GLOBAL_CONFIG,             Uefi.Drivers,        &mUefiDriversSchema),

@@ -1,0 +1,16 @@
+case,cpu_translation_executed,host_poll_interval_ms,mode,native_x86_code_page_passed,payload_bytes,picker_to_handoff_ms,poll_interval_ms,qemu_start_to_handoff_ms,qemu_start_to_picker_ms,qemu_start_to_policy_ms,ram_check_passed,run,script_wall_ms,separate_qemu_arm64_guest_total_ms,timing_note
+provider_handoff,False,5,provider_handoff,True,2048,54.497214,,3099.708676,3045.211462,,True,1,10182.739395,6422.238331,Host wall-clock marker detection; sub-10-ms intervals are not reliable.
+provider_handoff,False,5,provider_handoff,True,2048,49.159045,,2828.639323,2779.480278,,True,2,9758.376241,6352.462538,Host wall-clock marker detection; sub-10-ms intervals are not reliable.
+provider_handoff,False,5,provider_handoff,True,2048,55.711182,,3000.361796,2944.650614,,True,3,10065.67895,6462.295626,Host wall-clock marker detection; sub-10-ms intervals are not reliable.
+provider_handoff,False,5,provider_handoff,True,2048,53.500307,,2991.31506,2937.814753,,True,4,10063.487209,6429.11578,Host wall-clock marker detection; sub-10-ms intervals are not reliable.
+provider_handoff,False,5,provider_handoff,True,2048,70.78111,,2997.789905,2927.008795,,True,5,10092.142686,6425.825267,Host wall-clock marker detection; sub-10-ms intervals are not reliable.
+provider_absent,,,provider_absent,,,,5,,3156.114243,,,1,3817.692831,,
+provider_absent,,,provider_absent,,,,5,,3972.351533,,,2,4765.618752,,
+provider_absent,,,provider_absent,,,,5,,3558.569039,,,3,4199.625036,,
+provider_absent,,,provider_absent,,,,5,,2663.483646,,,4,3255.085863,,
+provider_absent,,,provider_absent,,,,5,,3109.381839,,,5,3705.977145,,
+policy_denied,,,policy_denied,,,,5,,2898.601174,2898.917263,,1,3507.039462,,
+policy_denied,,,policy_denied,,,,5,,3253.129006,3253.570765,,2,3824.033884,,
+policy_denied,,,policy_denied,,,,5,,3002.551684,3003.001925,,3,3571.922864,,
+policy_denied,,,policy_denied,,,,5,,3624.873339,3625.090264,,4,4160.229131,,
+policy_denied,,,policy_denied,,,,5,,3162.980802,3163.513403,,5,3769.360291,,

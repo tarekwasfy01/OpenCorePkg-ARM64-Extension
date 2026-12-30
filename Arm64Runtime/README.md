@@ -1,0 +1,51 @@
+# OpenCore ARM64 runtime extension
+
+This directory is the isolated development area for the x86-64 OpenCore to
+ARM64 runtime work. The current upstream-facing prototype adds a protocol
+header and a picker handoff hook. Configuration plumbing, runtime execution,
+TCG adaptation, and HackintARM platform integration are not implemented yet.
+
+## Current status
+
+- The normal OpenCore picker can discover an ARM64 EFI file when the test
+  provider is present and firmware policy permits it.
+- The provider currently verifies and stages the image, then executes a tiny
+  native x86-64 code-page probe. It does **not** execute ARM64 guest code.
+- Native x86-64 TCG was selected for the future in-process backend. No QEMU
+  TCG code has been ported into the EFI process yet.
+- HackintARM's platform devices and boot assumptions have not been integrated
+  into this directory. They must be modeled behind explicit configuration and
+  tested per device.
+- `UEFI -> Arm64Runtime -> Mode` is implemented as `Disabled`, `Auto` or
+  `Forced`. The default is `Disabled`; `Forced` still respects firmware policy
+  and Secure Boot.
+- HackintARM device and machine-profile controls are not implemented. There is
+  no hardware-profile option until a provider can actually construct and test
+  those devices.
+- The benchmark harnesses currently use test fixtures and QEMU artifacts from
+  the adjacent local `arm64-extension` checkout. They are research artifacts,
+  not yet self-contained OpenCore tests or CI jobs.
+
+## Planned layout
+
+| Directory | Responsibility |
+| --- | --- |
+| `OpenCore/` | Small OpenCore adapter, protocol and future configuration API |
+| `Tcg/` | QEMU TCG host adapter and ARM CPU execution integration |
+| `Platform/` | ARM64 firmware, memory map, interrupt and device descriptions |
+| `Tests/` | EFI and host regression fixtures with explicit expected results |
+| `Benchmarks/` | Reproducible smoke and CPU workloads with raw data and summaries |
+| `Docs/` | Boot flow, configuration semantics, limitations and contribution notes |
+
+Directories are added with their first source or document. This avoids empty
+placeholders that appear implemented in source browsers.
+
+## Local benchmark entry points
+
+```sh
+python3 Arm64Runtime/Benchmarks/benchmark-smoke.py --runs 5 --warmups 1
+python3 Arm64Runtime/Benchmarks/benchmark-cpu-isa.py --runs 5 --warmups 1
+```
+
+See [benchmark methodology and measurements](Benchmarks/README.md) and the
+[merge checklist](CONTRIBUTING.md).

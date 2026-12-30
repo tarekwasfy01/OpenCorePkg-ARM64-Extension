@@ -807,6 +807,7 @@ OcMiscBoot (
   EFI_STATUS              Status;
   OC_PICKER_CONTEXT       *Context;
   OC_PICKER_MODE          PickerMode;
+  OC_ARM64_RUNTIME_MODE   Arm64RuntimeMode;
   OC_DMG_LOADING_SUPPORT  DmgLoading;
   UINTN                   ContextSize;
   UINT32                  Index;
@@ -818,6 +819,7 @@ OcMiscBoot (
   CONST CHAR8             *AsciiPickerVariant;
   CONST CHAR8             *AsciiInstanceIdentifier;
   CONST CHAR8             *AsciiDmg;
+  CONST CHAR8             *AsciiArm64Runtime;
 
   AsciiPicker = OC_BLOB_GET (&Config->Misc.Boot.PickerMode);
 
@@ -836,6 +838,18 @@ OcMiscBoot (
   AsciiInstanceIdentifier = OC_BLOB_GET (&Config->Misc.Boot.InstanceIdentifier);
 
   AsciiDmg = OC_BLOB_GET (&Config->Misc.Security.DmgLoading);
+
+  AsciiArm64Runtime = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.Mode);
+  if (AsciiStrCmp (AsciiArm64Runtime, "Auto") == 0) {
+    Arm64RuntimeMode = OcArm64RuntimeAuto;
+  } else if (AsciiStrCmp (AsciiArm64Runtime, "Forced") == 0) {
+    Arm64RuntimeMode = OcArm64RuntimeForced;
+  } else if (AsciiStrCmp (AsciiArm64Runtime, "Disabled") == 0) {
+    Arm64RuntimeMode = OcArm64RuntimeDisabled;
+  } else {
+    DEBUG ((DEBUG_WARN, "OC: Unknown UEFI/Arm64Runtime/Mode: %a, using Disabled\n", AsciiArm64Runtime));
+    Arm64RuntimeMode = OcArm64RuntimeDisabled;
+  }
 
   if (AsciiStrCmp (AsciiDmg, "Disabled") == 0) {
     DmgLoading = OcDmgLoadingDisabled;
@@ -959,6 +973,7 @@ OcMiscBoot (
   Context->PlayAudioEntry       = OcPlayAudioEntry;
   Context->ToggleVoiceOver      = OcToggleVoiceOver;
   Context->PickerMode           = PickerMode;
+  Context->Arm64RuntimeMode     = Arm64RuntimeMode;
   Context->ConsoleAttributes    = Config->Misc.Boot.ConsoleAttributes;
   Context->PickerAttributes     = Config->Misc.Boot.PickerAttributes;
   Context->PickerVariant        = AsciiPickerVariant;

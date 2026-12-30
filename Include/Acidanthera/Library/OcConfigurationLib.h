@@ -785,10 +785,15 @@ OC_DECLARE (OC_UEFI_RSVD_ARRAY)
 ///
 /// Uefi contains firmware tweaks and extra drivers.
 ///
+#define OC_UEFI_ARM64_RUNTIME_FIELDS(_, __) \
+  _(OC_STRING                    , Mode ,     , OC_STRING_CONSTR ("Disabled", _, __), OC_DESTR (OC_STRING))
+OC_DECLARE (OC_UEFI_ARM64_RUNTIME)
+
 #define OC_UEFI_CONFIG_FIELDS(_, __) \
   _(BOOLEAN                     , ConnectDrivers    ,     , FALSE                                          , ()) \
   _(OC_UEFI_APFS                , Apfs              ,     , OC_CONSTR2 (OC_UEFI_APFS, _, __)               , OC_DESTR (OC_UEFI_APFS)) \
   _(OC_UEFI_APPLEINPUT          , AppleInput        ,     , OC_CONSTR2 (OC_UEFI_APPLEINPUT, _, __)         , OC_DESTR (OC_UEFI_APPLEINPUT)) \
+  _(OC_UEFI_ARM64_RUNTIME       , Arm64Runtime      ,     , OC_CONSTR2 (OC_UEFI_ARM64_RUNTIME, _, __)      , OC_DESTR (OC_UEFI_ARM64_RUNTIME)) \
   _(OC_UEFI_AUDIO               , Audio             ,     , OC_CONSTR2 (OC_UEFI_AUDIO, _, __)              , OC_DESTR (OC_UEFI_AUDIO)) \
   _(OC_UEFI_DRIVER_ARRAY        , Drivers           ,     , OC_CONSTR2 (OC_UEFI_DRIVER_ARRAY, _, __)       , OC_DESTR (OC_UEFI_DRIVER_ARRAY)) \
   _(OC_UEFI_INPUT               , Input             ,     , OC_CONSTR2 (OC_UEFI_INPUT, _, __)              , OC_DESTR (OC_UEFI_INPUT)) \

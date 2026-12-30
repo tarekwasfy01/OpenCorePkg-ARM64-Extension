@@ -175,6 +175,15 @@ typedef enum OC_PICKER_MODE_ {
 } OC_PICKER_MODE;
 
 /**
+  ARM64 EFI runtime dispatch mode.
+**/
+typedef enum OC_ARM64_RUNTIME_MODE_ {
+  OcArm64RuntimeDisabled,
+  OcArm64RuntimeAuto,
+  OcArm64RuntimeForced,
+} OC_ARM64_RUNTIME_MODE;
+
+/**
   macOS Kernel capabilities.
   Written in pairs of kernel and user capabilities.
 
@@ -1027,6 +1036,10 @@ struct OC_PICKER_CONTEXT_ {
   // Used picker mode.
   //
   OC_PICKER_MODE              PickerMode;
+  //
+  // ARM64 EFI runtime dispatch mode.
+  //
+  OC_ARM64_RUNTIME_MODE       Arm64RuntimeMode;
   //
   // Console attributes. 0 is reserved as disabled.
   //

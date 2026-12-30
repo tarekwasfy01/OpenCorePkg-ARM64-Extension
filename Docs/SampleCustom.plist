@@ -1986,6 +1986,11 @@
 			<key>SimpleTextInputEx</key>
 			<string>Disabled</string>
 		</dict>
+		<key>Arm64Runtime</key>
+		<dict>
+			<key>Mode</key>
+			<string>Disabled</string>
+		</dict>
 		<key>Audio</key>
 		<dict>
 			<key>AudioCodec</key>

@@ -6604,6 +6604,27 @@ tweaks to the onboard firmware. To inspect firmware contents, apply modification
 and perform upgrades \href{https://github.com/LongSoft/UEFITool/releases}{UEFITool}
 and supplementary utilities can be used.
 
+\subsection{ARM64 runtime}
+\label{uefi-arm64-runtime}
+
+\texttt{UEFI/Arm64Runtime/Mode} controls dispatch of ARM64 EFI application entries
+to an optional runtime provider on X64 firmware. The default value is
+\texttt{Disabled}, which preserves normal OpenCore loading behaviour.
+
+\begin{itemize}
+\tightlist
+\item \texttt{Disabled} does not discover or dispatch ARM64 EFI applications.
+\item \texttt{Auto} discovers supported removable ARM64 EFI applications only
+  when the runtime protocol is available and the firmware policy check passes.
+\item \texttt{Forced} keeps removable ARM64 EFI applications visible even when
+  the runtime provider is unavailable. Selecting one still requires a compatible
+  provider and passing firmware policy checks.
+\end{itemize}
+
+\texttt{Forced} does not bypass signature verification, Secure Boot, or firmware
+policy. This setting only selects the ARM64 dispatch path; it does not provide an
+ARM64 runtime by itself.
+
 \subsection{Drivers}\label{uefidrivers}
 
 Depending on the firmware, a different set of drivers may be required.

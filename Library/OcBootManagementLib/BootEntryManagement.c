@@ -5,6 +5,12 @@
 
 #include "BootManagementInternal.h"
 
+#if defined (MDE_CPU_X64)
+#include "Arm64Boot.h"
+#include "Arm64FirmwarePolicy.h"
+#include <Protocol/OcArm64Boot.h>
+#endif
+
 #include <Protocol/DevicePath.h>
 #include <Protocol/SimpleFileSystem.h>
 
@@ -2100,11 +2106,87 @@ OcSetDefaultBootRecovery (
   return EFI_NOT_FOUND;
 }
 
+#if defined (MDE_CPU_X64)
+STATIC EFI_GUID mArm64BootGuid = OC_ARM64_BOOT_GUID;
+
+STATIC
+EFI_STATUS
+LocateArm64BootRuntime (
+  OUT OC_ARM64_BOOT_PROTOCOL  **Runtime
+  )
+{
+  EFI_STATUS  Status;
+
+  Status = OcCheckArm64FirmwarePolicy (gRT, &gEfiGlobalVariableGuid);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  Status = gBS->LocateProtocol (&mArm64BootGuid, NULL, (VOID **)Runtime);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  if (((*Runtime)->Revision != OC_ARM64_BOOT_REVISION) ||
+      ((*Runtime)->Size < sizeof (**Runtime)) || ((*Runtime)->Start == NULL)) {
+    return EFI_INCOMPATIBLE_VERSION;
+  }
+
+  return EFI_SUCCESS;
+}
+
+STATIC
+BOOLEAN
+IsArm64BootDevicePath (
+  IN EFI_DEVICE_PATH_PROTOCOL  *DevicePath
+  )
+{
+  EFI_FILE_PROTOCOL  *File;
+  EFI_STATUS         Status;
+  BOOLEAN            IsArm64;
+
+  Status = OcOpenFileByDevicePath (&DevicePath, &File, EFI_FILE_MODE_READ, 0);
+  if (EFI_ERROR (Status)) {
+    return FALSE;
+  }
+
+  IsArm64 = OcIsArm64EfiImage (File);
+  File->Close (File);
+  return IsArm64;
+}
+
+STATIC
+VOID
+AddArm64RemovableEntry (
+  IN OUT OC_BOOT_CONTEXT     *BootContext,
+  IN OUT OC_BOOT_FILESYSTEM  *FileSystem
+  )
+{
+  EFI_DEVICE_PATH_PROTOCOL  *Path;
+
+  Path = FileDevicePath (FileSystem->Handle, L"\\EFI\\BOOT\\BOOTAA64.EFI");
+  if (Path == NULL) {
+    return;
+  }
+
+  if (!IsArm64BootDevicePath (Path) ||
+      EFI_ERROR (AddBootEntryOnFileSystem (BootContext, FileSystem, Path, FALSE, TRUE))) {
+    FreePool (Path);
+  }
+}
+
+#endif
+
 OC_BOOT_CONTEXT *
 OcScanForBootEntries (
   IN  OC_PICKER_CONTEXT  *Context
   )
 {
+#if defined (MDE_CPU_X64)
+  OC_ARM64_BOOT_PROTOCOL  *Arm64Runtime;
+  BOOLEAN                  ScanArm64;
+  EFI_STATUS               Arm64Status;
+#endif
   OC_BOOT_CONTEXT            *BootContext;
   UINTN                      Index;
   LIST_ENTRY                 *Link;
@@ -2184,6 +2266,17 @@ OcScanForBootEntries (
     }
   }
 
+#if defined (MDE_CPU_X64)
+  ScanArm64 = Context->Arm64RuntimeMode == OcArm64RuntimeForced;
+  if (Context->Arm64RuntimeMode == OcArm64RuntimeAuto) {
+    Arm64Status = LocateArm64BootRuntime (&Arm64Runtime);
+    ScanArm64   = !EFI_ERROR (Arm64Status);
+    if (Arm64Status == EFI_SECURITY_VIOLATION) {
+      DEBUG ((DEBUG_INFO, "OCB: Firmware policy withheld ARM64 runtime dispatch\n"));
+    }
+  }
+#endif
+
   DEBUG ((DEBUG_INFO, "OCB: Processing blessed list\n"));
 
   //
@@ -2241,6 +2334,11 @@ OcScanForBootEntries (
     // Record predefined recoveries.
     //
     AddBootEntryFromSelfRecovery (BootContext, FileSystem);
+#if defined (MDE_CPU_X64)
+    if (ScanArm64) {
+      AddArm64RemovableEntry (BootContext, FileSystem);
+    }
+#endif
   }
 
   if (CustomFileSystem != NULL) {
@@ -2547,6 +2645,42 @@ OcEnumerateEntries (
   return Entries;
 }
 
+#if defined (MDE_CPU_X64)
+STATIC
+EFI_STATUS
+InternalStartArm64Entry (
+  IN OC_PICKER_CONTEXT  *Context,
+  IN OC_BOOT_ENTRY      *BootEntry,
+  IN EFI_HANDLE         ParentHandle
+  )
+{
+  OC_ARM64_BOOT_PROTOCOL  *Runtime;
+  CONST CHAR8             *Args;
+  EFI_STATUS              Status;
+
+  if ((Context->Arm64RuntimeMode == OcArm64RuntimeDisabled) ||
+      (BootEntry->DevicePath == NULL) || BootEntry->IsFolder ||
+      (BootEntry->CustomRead != NULL) || !IsArm64BootDevicePath (BootEntry->DevicePath)) {
+    return EFI_UNSUPPORTED;
+  }
+
+  Status = LocateArm64BootRuntime (&Runtime);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_WARN, "OCB: ARM64 boot runtime unavailable - %r\n", Status));
+    return Status;
+  }
+
+  Args = BootEntry->LoadOptions;
+  if ((Args == NULL) && ((BootEntry->Type & OC_BOOT_APPLE_ANY) != 0)) {
+    Args = Context->AppleBootArgs;
+  }
+
+  DEBUG ((DEBUG_INFO, "OCB: Dispatching selected ARM64 EFI entry to runtime\n"));
+  return Runtime->Start (Runtime, ParentHandle, BootEntry->DevicePath, Args);
+}
+
+#endif
+
 EFI_STATUS
 OcLoadBootEntry (
   IN  OC_PICKER_CONTEXT  *Context,
@@ -2615,7 +2749,18 @@ OcLoadBootEntry (
       BootEntry->CustomFree (CustomFreeContext);
     }
   } else {
-    DEBUG ((DEBUG_WARN, "OCB: LoadImage failed - %r\n", Status));
+#if defined (MDE_CPU_X64)
+    //
+    // Only try foreign architecture dispatch for unsupported native images.
+    // Security violations and other native load failures keep their status.
+    //
+    if (Status == EFI_UNSUPPORTED) {
+      Status = InternalStartArm64Entry (Context, BootEntry, ParentHandle);
+    }
+#endif
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_WARN, "OCB: LoadImage failed - %r\n", Status));
+    }
   }
 
   return Status;

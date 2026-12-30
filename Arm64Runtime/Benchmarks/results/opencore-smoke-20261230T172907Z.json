@@ -1,0 +1,300 @@
+{
+  "created_utc": "2026-12-30T17:29:07.624460+00:00",
+  "runs_per_case": 5,
+  "warmups_per_case": 1,
+  "host": {
+    "platform": "macOS-26.7.4-x86_64-i386-64bit",
+    "machine": "x86_64",
+    "processor": "i386",
+    "logical_cpu_count": 8
+  },
+  "qemu_version": "QEMU emulator version 11.2.0",
+  "qemu_x86_64": "/Users/tarek/Documents/Codex/2026-12-30/k/work/qemu-build/qemu-system-x86_64",
+  "qemu_aarch64": "/Users/tarek/Documents/Codex/2026-12-30/k/work/qemu-build/qemu-system-aarch64",
+  "firmware": "Debian OVMF secureboot/strictnx for allowed test route; default EDK2 vars for policy denial",
+  "records": [
+    {
+      "case": "provider_handoff",
+      "run": 1,
+      "script_wall_ms": 10182.739395,
+      "mode": "provider_handoff",
+      "qemu_start_to_picker_ms": 3045.211462,
+      "picker_to_handoff_ms": 54.497214,
+      "qemu_start_to_handoff_ms": 3099.708676,
+      "payload_bytes": 2048,
+      "host_poll_interval_ms": 5,
+      "ram_check_passed": true,
+      "native_x86_code_page_passed": true,
+      "cpu_translation_executed": false,
+      "timing_note": "Host wall-clock marker detection; sub-10-ms intervals are not reliable.",
+      "separate_qemu_arm64_guest_total_ms": 6422.238331
+    },
+    {
+      "case": "provider_handoff",
+      "run": 2,
+      "script_wall_ms": 9758.376241,
+      "mode": "provider_handoff",
+      "qemu_start_to_picker_ms": 2779.480278,
+      "picker_to_handoff_ms": 49.159045,
+      "qemu_start_to_handoff_ms": 2828.639323,
+      "payload_bytes": 2048,
+      "host_poll_interval_ms": 5,
+      "ram_check_passed": true,
+      "native_x86_code_page_passed": true,
+      "cpu_translation_executed": false,
+      "timing_note": "Host wall-clock marker detection; sub-10-ms intervals are not reliable.",
+      "separate_qemu_arm64_guest_total_ms": 6352.462538
+    },
+    {
+      "case": "provider_handoff",
+      "run": 3,
+      "script_wall_ms": 10065.67895,
+      "mode": "provider_handoff",
+      "qemu_start_to_picker_ms": 2944.650614,
+      "picker_to_handoff_ms": 55.711182,
+      "qemu_start_to_handoff_ms": 3000.361796,
+      "payload_bytes": 2048,
+      "host_poll_interval_ms": 5,
+      "ram_check_passed": true,
+      "native_x86_code_page_passed": true,
+      "cpu_translation_executed": false,
+      "timing_note": "Host wall-clock marker detection; sub-10-ms intervals are not reliable.",
+      "separate_qemu_arm64_guest_total_ms": 6462.295626
+    },
+    {
+      "case": "provider_handoff",
+      "run": 4,
+      "script_wall_ms": 10063.487209,
+      "mode": "provider_handoff",
+      "qemu_start_to_picker_ms": 2937.814753,
+      "picker_to_handoff_ms": 53.500307,
+      "qemu_start_to_handoff_ms": 2991.31506,
+      "payload_bytes": 2048,
+      "host_poll_interval_ms": 5,
+      "ram_check_passed": true,
+      "native_x86_code_page_passed": true,
+      "cpu_translation_executed": false,
+      "timing_note": "Host wall-clock marker detection; sub-10-ms intervals are not reliable.",
+      "separate_qemu_arm64_guest_total_ms": 6429.11578
+    },
+    {
+      "case": "provider_handoff",
+      "run": 5,
+      "script_wall_ms": 10092.142686,
+      "mode": "provider_handoff",
+      "qemu_start_to_picker_ms": 2927.008795,
+      "picker_to_handoff_ms": 70.78111,
+      "qemu_start_to_handoff_ms": 2997.789905,
+      "payload_bytes": 2048,
+      "host_poll_interval_ms": 5,
+      "ram_check_passed": true,
+      "native_x86_code_page_passed": true,
+      "cpu_translation_executed": false,
+      "timing_note": "Host wall-clock marker detection; sub-10-ms intervals are not reliable.",
+      "separate_qemu_arm64_guest_total_ms": 6425.825267
+    },
+    {
+      "case": "provider_absent",
+      "run": 1,
+      "script_wall_ms": 3817.692831,
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3156.114243,
+      "poll_interval_ms": 5
+    },
+    {
+      "case": "provider_absent",
+      "run": 2,
+      "script_wall_ms": 4765.618752,
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3972.351533,
+      "poll_interval_ms": 5
+    },
+    {
+      "case": "provider_absent",
+      "run": 3,
+      "script_wall_ms": 4199.625036,
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3558.569039,
+      "poll_interval_ms": 5
+    },
+    {
+      "case": "provider_absent",
+      "run": 4,
+      "script_wall_ms": 3255.085863,
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 2663.483646,
+      "poll_interval_ms": 5
+    },
+    {
+      "case": "provider_absent",
+      "run": 5,
+      "script_wall_ms": 3705.977145,
+      "mode": "provider_absent",
+      "qemu_start_to_picker_ms": 3109.381839,
+      "poll_interval_ms": 5
+    },
+    {
+      "case": "policy_denied",
+      "run": 1,
+      "script_wall_ms": 3507.039462,
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 2898.601174,
+      "qemu_start_to_policy_ms": 2898.917263,
+      "poll_interval_ms": 5
+    },
+    {
+      "case": "policy_denied",
+      "run": 2,
+      "script_wall_ms": 3824.033884,
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3253.129006,
+      "qemu_start_to_policy_ms": 3253.570765,
+      "poll_interval_ms": 5
+    },
+    {
+      "case": "policy_denied",
+      "run": 3,
+      "script_wall_ms": 3571.922864,
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3002.551684,
+      "qemu_start_to_policy_ms": 3003.001925,
+      "poll_interval_ms": 5
+    },
+    {
+      "case": "policy_denied",
+      "run": 4,
+      "script_wall_ms": 4160.229131,
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3624.873339,
+      "qemu_start_to_policy_ms": 3625.090264,
+      "poll_interval_ms": 5
+    },
+    {
+      "case": "policy_denied",
+      "run": 5,
+      "script_wall_ms": 3769.360291,
+      "mode": "policy_denied",
+      "qemu_start_to_picker_ms": 3162.980802,
+      "qemu_start_to_policy_ms": 3163.513403,
+      "poll_interval_ms": 5
+    }
+  ],
+  "summary": {
+    "provider_handoff": {
+      "host_poll_interval_ms": {
+        "n": 5,
+        "min": 5,
+        "median": 5,
+        "p95_nearest_rank": 5,
+        "max": 5,
+        "stdev_sample": 0.0
+      },
+      "picker_to_handoff_ms": {
+        "n": 5,
+        "min": 49.159045,
+        "median": 54.497214,
+        "p95_nearest_rank": 70.78111,
+        "max": 70.78111,
+        "stdev_sample": 8.234186236302607
+      },
+      "qemu_start_to_handoff_ms": {
+        "n": 5,
+        "min": 2828.639323,
+        "median": 2997.789905,
+        "p95_nearest_rank": 3099.708676,
+        "max": 3099.708676,
+        "stdev_sample": 97.51392535922513
+      },
+      "qemu_start_to_picker_ms": {
+        "n": 5,
+        "min": 2779.480278,
+        "median": 2937.814753,
+        "p95_nearest_rank": 3045.211462,
+        "max": 3045.211462,
+        "stdev_sample": 95.08467557606232
+      },
+      "script_wall_ms": {
+        "n": 5,
+        "min": 9758.376241,
+        "median": 10065.67895,
+        "p95_nearest_rank": 10182.739395,
+        "max": 10182.739395,
+        "stdev_sample": 160.72803874529728
+      },
+      "separate_qemu_arm64_guest_total_ms": {
+        "n": 5,
+        "min": 6352.462538,
+        "median": 6425.825267,
+        "p95_nearest_rank": 6462.295626,
+        "max": 6462.295626,
+        "stdev_sample": 40.184790072327914
+      }
+    },
+    "provider_absent": {
+      "poll_interval_ms": {
+        "n": 5,
+        "min": 5,
+        "median": 5,
+        "p95_nearest_rank": 5,
+        "max": 5,
+        "stdev_sample": 0.0
+      },
+      "qemu_start_to_picker_ms": {
+        "n": 5,
+        "min": 2663.483646,
+        "median": 3156.114243,
+        "p95_nearest_rank": 3972.351533,
+        "max": 3972.351533,
+        "stdev_sample": 495.1727976042186
+      },
+      "script_wall_ms": {
+        "n": 5,
+        "min": 3255.085863,
+        "median": 3817.692831,
+        "p95_nearest_rank": 4765.618752,
+        "max": 4765.618752,
+        "stdev_sample": 567.3397141154522
+      }
+    },
+    "policy_denied": {
+      "poll_interval_ms": {
+        "n": 5,
+        "min": 5,
+        "median": 5,
+        "p95_nearest_rank": 5,
+        "max": 5,
+        "stdev_sample": 0.0
+      },
+      "qemu_start_to_picker_ms": {
+        "n": 5,
+        "min": 2898.601174,
+        "median": 3162.980802,
+        "p95_nearest_rank": 3624.873339,
+        "max": 3624.873339,
+        "stdev_sample": 280.11957621436534
+      },
+      "qemu_start_to_policy_ms": {
+        "n": 5,
+        "min": 2898.917263,
+        "median": 3163.513403,
+        "p95_nearest_rank": 3625.090264,
+        "max": 3625.090264,
+        "stdev_sample": 280.06105699431475
+      },
+      "script_wall_ms": {
+        "n": 5,
+        "min": 3507.039462,
+        "median": 3769.360291,
+        "p95_nearest_rank": 4160.229131,
+        "max": 4160.229131,
+        "stdev_sample": 256.67147720256594
+      }
+    }
+  },
+  "limits": [
+    "The provider stages and checks the ARM64 EFI file, then executes a tiny native x86-64 code page.",
+    "No ARM64 guest instruction is executed inside OpenCore in these measurements.",
+    "provider_handoff also runs the ARM64 EFI probe in a separate qemu-system-aarch64 process; its time is reported separately.",
+    "Times are host wall-clock observations with 5 ms polling of the serial log, not guest cycle counts."
+  ]
+}
