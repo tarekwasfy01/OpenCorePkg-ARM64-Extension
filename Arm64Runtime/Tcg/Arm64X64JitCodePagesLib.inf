@@ -1,0 +1,21 @@
+## @file
+#  W^X page lifecycle for a future x86-64 ARM64 TCG JIT.
+#
+#  SPDX-License-Identifier: GPL-2.0-or-later
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = Arm64X64JitCodePagesLib
+  FILE_GUID                      = B9101692-1C3A-498E-8C3A-CE9185C01837
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = OcArm64X64JitCodePagesLib|DXE_DRIVER DXE_RUNTIME_DRIVER UEFI_DRIVER UEFI_APPLICATION
+  SUPPORTED_ARCHITECTURES        = X64
+
+[Sources]
+  X64JitCodePages.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  OpenCorePkg/OpenCorePkg.dec

@@ -1,0 +1,66 @@
+#!/bin/sh
+set -eu
+
+repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
+include_root=${EDK2_INCLUDE:-"$repo_root/../edk2-headers/MdePkg/Include"}
+tools_root=${ARM64_EXTENSION_TOOLS:-"$repo_root/../arm64-extension/tools"}
+firmware_root=${QEMU_FIRMWARE_DIR:-"$repo_root/../arm64-extension/build/qemu-edk2"}
+qemu=${QEMU:-"$repo_root/../qemu-build/qemu-system-x86_64"}
+zig=${ZIG:-"$tools_root/zig-x86_64-macos-0.15.2/zig"}
+tmp_root=$(mktemp -d "${TMPDIR:-/tmp}/arm64-jit-pages-efi.XXXXXX")
+console_log="$tmp_root/serial.log"
+qemu_pid=
+trap 'if [ -n "$qemu_pid" ]; then kill "$qemu_pid" 2>/dev/null || true; wait "$qemu_pid" 2>/dev/null || true; fi; rm -rf "$tmp_root"' EXIT HUP INT TERM
+
+mkdir -p "$tmp_root/esp/EFI/BOOT"
+for source in \
+  "$repo_root/Arm64Runtime/Tcg/X64JitCodePages.c" \
+  "$repo_root/Arm64Runtime/Tcg/Tests/JitCodePagesTestEfi.c"; do
+  object="$tmp_root/$(basename "$source" .c).obj"
+  clang --target=x86_64-pc-windows-msvc -std=c11 -O2 -ffreestanding -fshort-wchar \
+    -fno-stack-protector -mno-red-zone -Wall -Wextra -Werror \
+    -I"$include_root" -I"$include_root/X64" -c "$source" -o "$object"
+done
+
+"$zig" lld-link /subsystem:efi_application /entry:EfiMain /nodefaultlib \
+  /machine:x64 /dynamicbase \
+  /out:"$tmp_root/esp/EFI/BOOT/BOOTX64.EFI" \
+  "$tmp_root/X64JitCodePages.obj" "$tmp_root/JitCodePagesTestEfi.obj"
+
+cp "$firmware_root/edk2-i386-vars.fd" "$tmp_root/vars.fd"
+python3 - "$tmp_root/vars.fd" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+data = path.read_bytes()
+if len(data) < 512 * 1024:
+    path.write_bytes(data + (b"\xff" * (512 * 1024 - len(data))))
+PY
+
+"$qemu" -L "$firmware_root" -M q35 -accel tcg -m 256 \
+  -display none -monitor none -serial "file:$console_log" \
+  -drive "if=pflash,format=raw,readonly=on,file=$firmware_root/edk2-x86_64-code.fd" \
+  -drive "if=pflash,format=raw,file=$tmp_root/vars.fd" \
+  -drive "format=raw,file=fat:rw:$tmp_root/esp" \
+  >"$tmp_root/qemu.log" 2>&1 &
+qemu_pid=$!
+
+iteration=0
+while [ "$iteration" -lt 300 ]; do
+  if [ -f "$console_log" ] && rg -q 'PASS X64 JIT code-page lifecycle' "$console_log"; then
+    cat "$console_log"
+    exit 0
+  fi
+  if ! kill -0 "$qemu_pid" 2>/dev/null; then
+    cat "$tmp_root/qemu.log" >&2
+    [ ! -f "$console_log" ] || cat "$console_log" >&2
+    exit 1
+  fi
+  sleep 0.1
+  iteration=$((iteration + 1))
+done
+
+cat "$tmp_root/qemu.log" >&2
+[ ! -f "$console_log" ] || cat "$console_log" >&2
+exit 1

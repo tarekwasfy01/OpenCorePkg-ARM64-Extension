@@ -10,7 +10,8 @@ It is a checkpoint for the ARM64 OpenCore extension, not a macOS boot claim.
 | Work front | Present evidence | Missing work / blocker | Next useful gate |
 | --- | --- | --- | --- |
 | OpenCore picker and config | x86-64 OpenCore can detect an ARM64 EFI entry and route it to a provider. `UEFI -> Arm64Runtime -> Mode` supports `Disabled`, `Auto`, and `Forced`, with a disabled default and firmware policy checks. | No provider in the fork executes guest ARM64 instructions. Picker routing alone cannot boot an ARM64 OS. | Keep routing regression tests; connect only after a real provider API and runtime exist. |
-| QEMU TCG/JIT in EFI | Native x86-64 JIT was selected. Standalone QEMU TCG and TCI comparison ran a synthetic ARM64 EFI probe in separate QEMU processes. | QEMU's ARM translator depends on CPU state, translation blocks, memory, helpers, exceptions and QEMU runtime. No in-process EFI port exists. QEMU 11.2.0 build has system binaries; no drop-in EFI TCG library is present. | Write and review a small component/dependency design against QEMU's contributor rules before touching QEMU source. First acceptance: one OpenCore process runs a tiny ARM64 instruction sequence and reports changed guest registers/RAM. |
+| QEMU TCG/JIT in EFI | Native x86-64 JIT was selected. Standalone QEMU TCG and TCI comparison ran a synthetic ARM64 EFI probe in separate QEMU processes. The local QEMU build contains `libsystem.a` and ARM system archives, but no freestanding EFI TCG library. | QEMU's ARM translator depends on CPU state, translation blocks, memory, helpers, exceptions and QEMU runtime. No in-process EFI port exists. | Build the chosen narrow adapter in the separate runtime module. First acceptance: one OpenCore process runs a tiny ARM64 instruction sequence and reports changed guest registers/RAM. |
+| JIT code pages | `Tcg/X64JitCodePages.c` allocates EFI pages and switches W^X permissions. The OVMF fixture ran and changed a native x86-64 code probe; the library compiles with XCODE5 and is registered as a separate DSC component. | No TCG code cache, host-code relocations, block ownership, synchronization/invalidation, or ARM64 translator is connected. The probe is not ARM64 execution. | Use this as a host-page primitive only after an adapter defines code-cache allocation, block lifetime, serialization and invalidation. |
 | Guest RAM and executable pages | Local guest RAM and code-page fixtures passed their recorded tests. | These are allocation/protection probes, not a CPU, MMU or complete guest address-space implementation. | Reuse only after a CPU backend defines exact memory callbacks, invalidation and permissions. |
 | HVC bridge ABI | `Bridge/` has a versioned request/response ABI, guest-offset range checks, service registration and serialized dispatch. Host tests report 15 validator and 18 dispatcher checks passing. | There is no architectural HVC exception hook from an ARM64 CPU. The EFI test fabricates an ESR-shaped value and calls the helper. No block/network/USB/audio/input/display adapter is registered in production. | First integrate the dispatcher with a real TCG exit path; then add one device adapter with a narrowly specified guest contract. |
 | Bridge build integration | `Arm64HostBridgeLib.inf` is registered in the DSC and compiles in the OpenCore X64/IA32 DEBUG, RELEASE and NOOPT builds. | No OpenCore module links or calls this library yet. The local XCODE5 archive uses Apple object symbols, while the separate OVMF harness links PE/COFF; the harness therefore compiles the same source directly. | Add a consumer only when a provider owns the real call path; preserve the distinction between build coverage and runtime coverage. |
@@ -27,15 +28,15 @@ options are in [`External-Projects.md`](External-Projects.md). No new device
 settings were added because the provider currently has no emulated hardware
 capabilities to configure.
 
-The concrete QEMU 11.2 dependency audit and remaining adapter decisions are in
-[`TCG-Integration-Audit.md`](TCG-Integration-Audit.md). Native x86-64 JIT is
-selected; those embedding and memory-model choices remain open for the human
-design review required by the local QEMU contribution rules.
+The concrete QEMU 11.2 dependency audit and the selected narrow adapter scope
+are in [`TCG-Integration-Audit.md`](TCG-Integration-Audit.md). Native x86-64
+JIT is selected; implementation of the ARM translator and its QEMU runtime
+closure remains open.
 
 ## Immediate sequence
 
 1. Keep the existing picker, policy, host bridge and EFI fixture checks green.
-2. Before QEMU source edits, read `../qemu-11.2.0/AGENTS.md` and its LLM contribution rules. Prepare a human-reviewable design for the smallest translator/runtime closure; the selected native JIT path still requires this design work.
+2. The first prototype design is recorded in [`TCG-Integration-Audit.md`](TCG-Integration-Audit.md): one CPU, bounded flat RAM, QEMU's ARM translator and native x86-64 JIT behind a small adapter.
 3. Implement an in-process ARM64 instruction smoke test in one EFI process. It must use QEMU's ARM translator and x86-64 backend and prove register and guest-memory changes. A second QEMU process or a synthetic ESR helper call does not qualify.
 4. Add exceptions and memory translation, then UEFI handoff, interrupt/timer support and one storage device. Track each as a separate acceptance gate.
 5. Only after the ARM64 EFI guest gate passes, connect an authorized ARM64 Apple restore image and verify the signed boot chain. Keep Recovery and macOS results separate from synthetic fixtures.
@@ -49,8 +50,9 @@ From the OpenCorePkg root:
 ```sh
 Arm64Runtime/Bridge/Tests/run.sh
 Arm64Runtime/Bridge/Tests/run-efi.sh
+Arm64Runtime/Tcg/Tests/run-efi.sh
 ```
 
-The EFI test builds its own PE/COFF objects for the local OVMF harness. The
-OpenCore XCODE5 build separately verifies the registered bridge library in
-DEBUG, RELEASE and NOOPT for X64 and IA32. Neither test runs ARM64 instructions.
+The bridge and JIT-page EFI tests build their own PE/COFF objects for the local
+OVMF harness. The OpenCore XCODE5 build separately verifies the registered
+bridge and JIT-page libraries. Neither EFI fixture runs ARM64 instructions.

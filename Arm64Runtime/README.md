@@ -21,6 +21,10 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
   by TCG yet, and no production device adapters or ARM64 guest call site are
   connected. Service IDs are reservations, not available guest features. Its
   EFI fixture passes under the local OVMF/QEMU test environment.
+- `Tcg/` now contains an EFI-owned x86-64 JIT page allocator with explicit
+  writable/non-executable and read-only/executable transitions. Its OVMF test
+  executes and modifies a native x86-64 probe. This is a JIT memory primitive,
+  not the QEMU TCG translator or ARM64 instruction execution.
 - [HackintARM porting map](Docs/HackintARM-Porting-Map.md) records which parts
   are architectural references and which need a new x86-hosted implementation.
 - [External project and plist map](Docs/External-Projects.md) compares

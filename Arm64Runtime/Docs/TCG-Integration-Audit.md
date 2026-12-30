@@ -29,6 +29,12 @@ OpenCore is not the integration: it is a host executable, not an EFI library.
 It also explains why the existing OpenCore bridge library is not a CPU
 backend. It is a request validator/dispatcher with no TCG CPU state.
 
+The first host-side primitive is now present at
+[`../Tcg/X64JitCodePages.c`](../Tcg/X64JitCodePages.c). It provides a W^X page
+lifecycle and has an EFI test under OVMF. It is intentionally not called a TCG
+code cache: translation blocks, relocation, code ownership, serialization and
+invalidation are not implemented.
+
 ## Smallest useful acceptance gate
 
 Before a real guest EFI handoff, one X64 EFI process should:
@@ -46,8 +52,24 @@ controller, ARM64 EFI, Apple firmware, or macOS boot.
 
 ## Design choices still open
 
-The native JIT choice is fixed. Before the first CPU adapter is written, the
-human design must still settle these choices and explain their tradeoffs:
+The native JIT choice is fixed. The following in-project decisions are now
+made for the first prototype:
+
+- use a narrow embedding boundary around QEMU's ARM translator and native
+  x86-64 TCG backend;
+- start with one CPU and a bounded flat guest-RAM window, returning explicit
+  exits for unsupported or out-of-range operations;
+- keep QEMU-generated decoder output pinned with its source revision and
+  license notices so a normal OpenCore build does not need to run QEMU's
+  generator; and
+- keep the implementation in the separate OpenCore `Arm64Runtime/Tcg/` module
+  with only a small OpenCore adapter.
+
+These are prototype scope decisions, not a claim that the current code already
+contains the translator. They deliberately make the first acceptance gate
+smaller than a system emulator.
+
+The alternatives considered were:
 
 | Choice | Option A | Option B | Observable consequence |
 | --- | --- | --- | --- |
@@ -56,10 +78,9 @@ human design must still settle these choices and explain their tradeoffs:
 | Generated decoder | Generate and check in the A64 decoder output from QEMU's build tooling. | Run QEMU's decoder generator as part of the extension build. | A gives a simpler firmware build but adds generated source maintenance; B tracks upstream generation but adds host build tools and reproducibility requirements. |
 | Firmware build integration | Build the runtime as a separately licensed, separately tested component with a small OpenCore adapter. | Add QEMU source sets directly to the OpenCore EDK II build. | A isolates the merge surface but needs an EFI-compatible archive/toolchain bridge; B removes that bridge but increases coupling to both build systems. |
 
-The QEMU repository's `AGENTS.md` requires the human contributor to know and
-choose these alternatives before implementation. This audit is the evidence
-needed for that discussion; it is not permission to generate a large QEMU
-patch automatically.
+No QEMU upstream change or QEMU pull request is part of this plan. Source
+reuse remains limited to individually audited files whose licenses permit
+inclusion in the separate runtime module.
 
 ## Source locations
 

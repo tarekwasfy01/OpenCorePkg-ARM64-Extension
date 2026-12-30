@@ -92,6 +92,7 @@
   OcBlitLib|OpenCorePkg/Library/OcBlitLib/OcBlitLib.inf
   OcBootManagementLib|OpenCorePkg/Library/OcBootManagementLib/OcBootManagementLib.inf
   OcArm64HostBridgeLib|OpenCorePkg/Arm64Runtime/Bridge/Arm64HostBridgeLib.inf
+  OcArm64X64JitCodePagesLib|OpenCorePkg/Arm64Runtime/Tcg/Arm64X64JitCodePagesLib.inf
   OcBootServicesTableLib|OpenCorePkg/Library/OcBootServicesTableLib/OcBootServicesTableLib.inf
   OcCompressionLib|OpenCorePkg/Library/OcCompressionLib/OcCompressionLib.inf
   OcConfigurationLib|OpenCorePkg/Library/OcConfigurationLib/OcConfigurationLib.inf
@@ -264,6 +265,7 @@
   OpenCorePkg/Library/OcBlitLib/OcBlitLib.inf
   OpenCorePkg/Library/OcBootManagementLib/OcBootManagementLib.inf
   OpenCorePkg/Arm64Runtime/Bridge/Arm64HostBridgeLib.inf
+  OpenCorePkg/Arm64Runtime/Tcg/Arm64X64JitCodePagesLib.inf
   OpenCorePkg/Library/OcBootServicesTableLib/OcBootServicesTableLib.inf
   OpenCorePkg/Library/OcCompressionLib/OcCompressionLib.inf
   OpenCorePkg/Library/OcConfigurationLib/OcConfigurationLib.inf

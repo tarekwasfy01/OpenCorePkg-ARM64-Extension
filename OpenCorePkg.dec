@@ -917,6 +917,9 @@
   OcArm64HostBridgeLib|Arm64Runtime/Bridge/Arm64HostBridge.h
 
   ##  @libraryclass
+  OcArm64X64JitCodePagesLib|Arm64Runtime/Tcg/X64JitCodePages.h
+
+  ##  @libraryclass
   OcBootServicesTableLib|Include/Acidanthera/Library/OcBootServicesTableLib.h
 
   ##  @libraryclass
