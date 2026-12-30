@@ -44,7 +44,8 @@ Arm64TcgTestA64Decode (
     return EFI_DEVICE_ERROR;
   }
 
-  if ((OcA64Decode (0xD503201F, &D) != EFI_UNSUPPORTED) ||
+  if ((OcA64Decode (0xD503201F, &D) != EFI_SUCCESS) || (D.Kind != OcA64Nop) ||
+      (OcA64Decode (0xD4400000, &D) != EFI_UNSUPPORTED) ||
       (OcA64Decode (0, NULL) != EFI_INVALID_PARAMETER)) {
     return EFI_DEVICE_ERROR;
   }

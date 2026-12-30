@@ -16,6 +16,9 @@
 
 typedef UINT32 (EFIAPI *JIT_PROBE)(VOID);
 
+EFI_BOOT_SERVICES *gBS;
+extern UINTN mRuntimeFailureStage;
+
 EFI_STATUS
 EFIAPI
 Arm64TcgTestBlockIndex (
@@ -26,6 +29,18 @@ EFI_STATUS
 EFIAPI
 Arm64TcgTestA64Decode (
   VOID
+  );
+
+EFI_STATUS
+EFIAPI
+Arm64TcgTestScalarEmitter (
+  IN OUT ARM64_X64_JIT_CODE_PAGES  *Code
+  );
+
+EFI_STATUS
+EFIAPI
+Arm64TcgTestRuntimeExecution (
+  IN EFI_BOOT_SERVICES  *Services
   );
 
 #ifdef ARM64_TCG_CAPTURE_TEST
@@ -196,6 +211,7 @@ EfiMain (
   STATIC CONST UINT8        Instructions[] = { 0xB8, 42, 0, 0, 0, 0xC3 };
 
   (VOID)ImageHandle;
+  gBS = SystemTable->BootServices;
   Status = Arm64TcgTestA64Decode ();
   if (EFI_ERROR (Status)) {
     SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL QEMU A64 decoder\r\n");
@@ -203,6 +219,20 @@ EfiMain (
   }
 
   SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS QEMU A64 decoder\r\n");
+  Status = Arm64TcgTestRuntimeExecution (SystemTable->BootServices);
+  if (EFI_ERROR (Status)) {
+    CHAR16 Message[] = L"FAIL EFI runtime execution 0000\r\n";
+    CONST CHAR16 Hex[] = L"0123456789ABCDEF";
+    UINTN Index;
+    for (Index = 0; Index < 4; ++Index) {
+      Message[27 + Index] = Hex[(mRuntimeFailureStage >> ((3 - Index) * 4)) & 15];
+    }
+
+    SystemTable->ConOut->OutputString (SystemTable->ConOut, Message);
+    return Status;
+  }
+
+  SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS EFI runtime execution\r\n");
   Status = Arm64TcgTestBlockIndex ();
   if (EFI_ERROR (Status)) {
     SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL TCG block index\r\n");
@@ -256,8 +286,9 @@ EfiMain (
 
   Config.Reserved = 0;
   Runtime = NULL;
-  if ((Arm64TcgRuntimeCreate (&Config, &Runtime) != EFI_UNSUPPORTED) ||
-      (Runtime != NULL) || (Arm64TcgRuntimeDestroy (&Runtime) != EFI_SUCCESS) ||
+  if ((Arm64TcgRuntimeCreate (&Config, &Runtime) != EFI_SUCCESS) ||
+      (Runtime == NULL) || (Arm64TcgRuntimeDestroy (&Runtime) != EFI_SUCCESS) ||
+      (Runtime != NULL) ||
       (Arm64TcgRuntimeRunBlock (Runtime, NULL, 1, NULL) != EFI_INVALID_PARAMETER)) {
     Status = EFI_INVALID_PARAMETER;
     goto Finish;
@@ -303,7 +334,15 @@ EfiMain (
                            L"PASS QEMU TCG captured AArch64 blocks and guest RAM in EFI\r\n"
                            );
   }
+  if (EFI_ERROR (Status)) {
+    goto Finish;
+  }
 #endif
+
+  Status = Arm64TcgTestScalarEmitter (&Code);
+  if (!EFI_ERROR (Status)) {
+    SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS QEMU scalar EFI emission\r\n");
+  }
 
 Finish:
   FreeStatus = Arm64X64JitCodePagesFree (SystemTable->BootServices, &Code);

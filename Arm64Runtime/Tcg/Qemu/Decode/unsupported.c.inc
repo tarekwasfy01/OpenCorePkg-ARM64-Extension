@@ -50,28 +50,10 @@ static bool trans_UBFM(DisasContext *ctx, arg_UBFM *a) {
 static bool trans_EXTR(DisasContext *ctx, arg_EXTR *a) {
   (void)ctx; (void)a; return false;
 }
-static bool trans_BL(DisasContext *ctx, arg_BL *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_CBZ(DisasContext *ctx, arg_CBZ *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_TBZ(DisasContext *ctx, arg_TBZ *a) {
-  (void)ctx; (void)a; return false;
-}
 static bool trans_CB_cond(DisasContext *ctx, arg_CB_cond *a) {
   (void)ctx; (void)a; return false;
 }
 static bool trans_CB_cond_imm(DisasContext *ctx, arg_CB_cond_imm *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_BR(DisasContext *ctx, arg_BR *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_BLR(DisasContext *ctx, arg_BLR *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_RET(DisasContext *ctx, arg_RET *a) {
   (void)ctx; (void)a; return false;
 }
 static bool trans_BRAZ(DisasContext *ctx, arg_BRAZ *a) {
@@ -156,9 +138,6 @@ static bool trans_AUTIBSP(DisasContext *ctx, arg_AUTIBSP *a) {
   (void)ctx; (void)a; return false;
 }
 static bool trans_CHKFEAT(DisasContext *ctx, arg_CHKFEAT *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_NOP(DisasContext *ctx, arg_NOP *a) {
   (void)ctx; (void)a; return false;
 }
 static bool trans_WFET(DisasContext *ctx, arg_WFET *a) {

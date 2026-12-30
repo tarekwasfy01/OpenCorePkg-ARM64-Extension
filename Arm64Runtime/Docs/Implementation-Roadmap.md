@@ -15,7 +15,7 @@ added only when they have an implementation and a passing test.
 - OpenCore has the picker/config handoff and a separate bridge ABI library.
 - The new TCG area has an X64 EFI page allocator with W^X transitions. An OVMF
   probe runs and modifies native x86-64 code from those pages.
-- The provider does not yet initialize QEMU TCG or execute ARM64 instructions.
+- A boot-services prototype executes a limited A64 subset using QEMU decoder and x64 emitter primitives. It bypasses TCG IR and is not connected to the picker or a system machine.
 - No ARM64 guest firmware, virtual machine model, Apple restore boot chain,
   or production device adapter is connected.
 

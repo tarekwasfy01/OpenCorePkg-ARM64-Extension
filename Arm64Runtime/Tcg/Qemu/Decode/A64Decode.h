@@ -8,8 +8,21 @@
 
 typedef enum {
   OcA64Add, OcA64Adds, OcA64Sub, OcA64Subs, OcA64Movz, OcA64Movk,
-  OcA64B, OcA64BCond, OcA64Ldr, OcA64Str
+  OcA64B, OcA64BCond, OcA64Ldr, OcA64Str, OcA64Bl, OcA64Br,
+  OcA64Blr, OcA64Ret, OcA64Nop, OcA64Cb, OcA64Tb
 } OC_A64_KIND;
+
+STATIC
+inline
+BOOLEAN
+OcA64IsBranch (
+  IN OC_A64_KIND Kind
+  )
+{
+  return (Kind == OcA64B) || (Kind == OcA64BCond) || (Kind == OcA64Bl) ||
+         (Kind == OcA64Br) || (Kind == OcA64Blr) || (Kind == OcA64Ret) ||
+         (Kind == OcA64Cb) || (Kind == OcA64Tb);
+}
 
 typedef struct {
   OC_A64_KIND  Kind;
@@ -26,6 +39,7 @@ typedef struct {
   INT32        Unprivileged;
   INT32        Extend;
   INT32        BranchConsistent;
+  INT32        Bit;
 } OC_A64_DECODED;
 
 /**

@@ -92,6 +92,48 @@ static bool trans_B(DisasContext *ctx, arg_B *a)
   return true;
 }
 
+static bool trans_BL(DisasContext *ctx, arg_BL *a)
+{
+  ctx->Result.Kind = OcA64Bl;
+  ctx->Result.Immediate = a->imm;
+  return true;
+}
+
+#define INDIRECT_CALLBACK(Name, KindValue) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    ctx->Result.Kind = KindValue; ctx->Result.Rn = a->rn; return true; \
+  }
+INDIRECT_CALLBACK(BR, OcA64Br)
+INDIRECT_CALLBACK(BLR, OcA64Blr)
+INDIRECT_CALLBACK(RET, OcA64Ret)
+
+static bool trans_NOP(DisasContext *ctx, arg_NOP *a)
+{
+  (void)a;
+  ctx->Result.Kind = OcA64Nop;
+  return true;
+}
+
+static bool trans_CBZ(DisasContext *ctx, arg_CBZ *a)
+{
+  ctx->Result.Kind = OcA64Cb;
+  ctx->Result.Rn = a->rt;
+  ctx->Result.Width = a->sf ? 64 : 32;
+  ctx->Result.Auxiliary = a->nz;
+  ctx->Result.Immediate = a->imm;
+  return true;
+}
+
+static bool trans_TBZ(DisasContext *ctx, arg_TBZ *a)
+{
+  ctx->Result.Kind = OcA64Tb;
+  ctx->Result.Rn = a->rt;
+  ctx->Result.Bit = a->bitpos;
+  ctx->Result.Auxiliary = a->nz;
+  ctx->Result.Immediate = a->imm;
+  return true;
+}
+
 static bool trans_B_cond(DisasContext *ctx, arg_B_cond *a)
 {
   ctx->Result.Kind = OcA64BCond;
@@ -126,6 +168,11 @@ OcA64Decode (
   }
 
   if (!disas_a64 (&ctx, Instruction)) {
+    return EFI_UNSUPPORTED;
+  }
+
+  // QEMU also maps several hints to NOP. Only accept the architectural NOP.
+  if ((ctx.Result.Kind == OcA64Nop) && (Instruction != 0xD503201F)) {
     return EFI_UNSUPPORTED;
   }
 

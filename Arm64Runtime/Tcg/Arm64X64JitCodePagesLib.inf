@@ -21,9 +21,13 @@
   BlockIndex.c
   Qemu/CpuInfo.c
   Qemu/Decode/A64Decode.c
+  Qemu/Emitter/ScalarEmitter.c
   Qemu/host/cpuinfo.h
   Qemu/qemu/cpuid.h
 
 [Packages]
   MdePkg/MdePkg.dec
   OpenCorePkg/OpenCorePkg.dec
+
+[LibraryClasses]
+  UefiBootServicesTableLib

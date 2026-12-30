@@ -60,10 +60,12 @@ Arm64TcgValidateConfig (
   );
 
 /**
-  Create one ARM64 translation context over caller-owned, bounded guest RAM.
+  Create the limited boot-services translation prototype over flat guest RAM.
 
   GuestRam must remain allocated and at the same host address until Destroy.
-  Its size must be page-aligned. This ABI does not transfer RAM ownership.
+  Its size must be page-aligned. Guest PCs and addresses are offsets into it.
+  This ABI does not transfer RAM ownership. The prototype requires active EFI
+  boot services and does not provide a complete AArch64 system emulator.
 
   @param[in]  Config   Versioned runtime configuration.
   @param[out] Runtime  Receives the new opaque runtime on success.
@@ -80,10 +82,11 @@ Arm64TcgRuntimeCreate (
   );
 
 /**
-  Translate and execute one bounded ARM64 block in the same EFI process.
+  Translate and execute one bounded, supported A64 block in the EFI process.
 
-  CPU state and guest RAM are updated in place. Guest faults are returned in
-  Exit while EFI_STATUS reports only host/runtime failures.
+  CPU state and guest RAM are updated in place. Unsupported instructions and
+  invalid flat RAM spans are reported in Exit. The supported instruction set
+  is documented in Qemu/Emitter/README.md.
 
   @param[in,out] Runtime            Initialized runtime context.
   @param[in,out] Cpu                ARM64 architectural state.

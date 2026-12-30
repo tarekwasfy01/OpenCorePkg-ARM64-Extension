@@ -27,9 +27,12 @@ for source in \
   "$repo_root/Arm64Runtime/Tcg/BlockIndex.c" \
   "$repo_root/Arm64Runtime/Tcg/Qemu/CpuInfo.c" \
   "$repo_root/Arm64Runtime/Tcg/Qemu/Decode/A64Decode.c" \
+  "$repo_root/Arm64Runtime/Tcg/Qemu/Emitter/ScalarEmitter.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/AbiCompileTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/BlockIndexTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/A64DecodeTest.c" \
+  "$repo_root/Arm64Runtime/Tcg/Tests/ScalarEmitterTest.c" \
+  "$repo_root/Arm64Runtime/Tcg/Tests/RuntimeExecutionTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/JitCodePagesTestEfi.c"; do
   object="$tmp_root/$(basename "$source" .c).obj"
   clang --target=x86_64-pc-windows-msvc -std=c11 -O2 -ffreestanding -fshort-wchar \
@@ -44,6 +47,8 @@ done
   "$tmp_root/GuestMemory.obj" "$tmp_root/BlockIndex.obj" "$tmp_root/CpuInfo.obj" \
   "$tmp_root/BlockIndexTest.obj" \
   "$tmp_root/A64Decode.obj" "$tmp_root/A64DecodeTest.obj" \
+  "$tmp_root/ScalarEmitter.obj" "$tmp_root/ScalarEmitterTest.obj" \
+  "$tmp_root/RuntimeExecutionTest.obj" \
   "$tmp_root/AbiCompileTest.obj" \
   "$tmp_root/JitCodePagesTestEfi.obj"
 
@@ -68,6 +73,10 @@ qemu_pid=$!
 
 iteration=0
 while [ "$iteration" -lt 300 ]; do
+  if [ -f "$console_log" ] && rg -q 'FAIL ' "$console_log"; then
+    cat "$console_log" >&2
+    exit 1
+  fi
   if [ -f "$console_log" ] && rg -q 'PASS X64 JIT code-page lifecycle' "$console_log"; then
     cat "$console_log"
     if [ -n "${TCG_CAPTURE_LOG:-}" ] && ! rg -q 'PASS QEMU TCG captured AArch64 blocks and guest RAM in EFI' "$console_log"; then

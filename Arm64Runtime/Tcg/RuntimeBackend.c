@@ -1,8 +1,23 @@
 /** @file
-  Runtime entry points until the TCG backend is linked.
+  Boot-services prototype using QEMU's scalar x64 emission primitives.
+
+  This is a limited straight-line adapter. It does not implement QEMU's TCG
+  IR, system CPU, MMU or exception machinery and is not a macOS boot provider.
+
   SPDX-License-Identifier: GPL-2.0-or-later
 **/
+#include <Uefi.h>
+#include <Library/UefiBootServicesTableLib.h>
 #include "Arm64TcgRuntime.h"
+#include "GuestMemory.h"
+#include "X64JitCodePages.h"
+#include "Qemu/Decode/A64Decode.h"
+#include "Qemu/Emitter/ScalarEmitter.h"
+
+struct ARM64_TCG_RUNTIME {
+  ARM64_TCG_RUNTIME_CONFIG  Config;
+  ARM64_X64_JIT_CODE_PAGES  Code;
+};
 
 EFI_STATUS
 EFIAPI
@@ -11,7 +26,8 @@ Arm64TcgRuntimeCreate (
   OUT ARM64_TCG_RUNTIME               **Runtime
   )
 {
-  EFI_STATUS Status;
+  ARM64_TCG_RUNTIME  *NewRuntime;
+  EFI_STATUS         Status;
 
   if (Runtime == NULL) {
     return EFI_INVALID_PARAMETER;
@@ -19,8 +35,37 @@ Arm64TcgRuntimeCreate (
 
   *Runtime = NULL;
   Status = Arm64TcgValidateConfig (Config);
-  return EFI_ERROR (Status) ? Status : EFI_UNSUPPORTED;
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  if (gBS == NULL) {
+    return EFI_UNSUPPORTED;
+  }
+
+  Status = gBS->AllocatePool (EfiLoaderData, sizeof (*NewRuntime), (VOID **)&NewRuntime);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  gBS->SetMem (NewRuntime, sizeof (*NewRuntime), 0);
+  NewRuntime->Config = *Config;
+  Status = Arm64X64JitCodePagesAllocate (gBS, &NewRuntime->Code, Config->CodeCachePageCount);
+  if (EFI_ERROR (Status)) {
+    if (NewRuntime->Code.PageCount != 0) {
+      Arm64X64JitCodePagesFree (gBS, &NewRuntime->Code);
+    }
+
+    gBS->FreePool (NewRuntime);
+    return Status;
+  }
+
+  *Runtime = NewRuntime;
+  return EFI_SUCCESS;
 }
+
+typedef VOID (EFIAPI *ARM64_STRAIGHT_FUNCTION)(ARM64_TCG_CPU_STATE *Cpu);
+typedef VOID (EFIAPI *ARM64_MEMORY_FUNCTION)(ARM64_TCG_CPU_STATE *Cpu, VOID *Span);
 
 EFI_STATUS
 EFIAPI
@@ -31,11 +76,134 @@ Arm64TcgRuntimeRunBlock (
   OUT ARM64_TCG_EXIT          *Exit
   )
 {
+  UINT32          Instructions[OC_QEMU_STRAIGHT_MAX_INSTRUCTIONS];
+  OC_A64_DECODED  Decoded;
+  UINTN           Count;
+  UINTN           Limit;
+  UINTN           Written;
+  UINT64          Address;
+  UINT64          DataAddress;
+  UINT8           *Bytes;
+  VOID            *DataSpan;
+  BOOLEAN         MemoryBlock;
+  EFI_STATUS      Status;
+
   if ((Runtime == NULL) || (Cpu == NULL) || (Exit == NULL) || (MaxInstructions == 0)) {
     return EFI_INVALID_PARAMETER;
   }
 
-  return EFI_UNSUPPORTED;
+  gBS->SetMem (Exit, sizeof (*Exit), 0);
+  Exit->Pc = Cpu->Pc;
+  if ((Cpu->Pc & 3) != 0) {
+    Exit->Reason = Arm64TcgExitMemoryFault;
+    Exit->Far = Cpu->Pc;
+    return EFI_SUCCESS;
+  }
+
+  Limit = MaxInstructions < OC_QEMU_STRAIGHT_MAX_INSTRUCTIONS
+          ? MaxInstructions : OC_QEMU_STRAIGHT_MAX_INSTRUCTIONS;
+  Count = 0;
+  Address = Cpu->Pc;
+  DataSpan = NULL;
+  MemoryBlock = FALSE;
+  while (Count < Limit) {
+    Status = Arm64TcgResolveSpan (&Runtime->Config, Address, 4, (VOID **)&Bytes);
+    if (EFI_ERROR (Status)) {
+      if (Count == 0) {
+        Exit->Reason = Arm64TcgExitMemoryFault;
+        Exit->Far = Address;
+        return EFI_SUCCESS;
+      }
+
+      break;
+    }
+
+    Instructions[Count] = (UINT32)Bytes[0] | ((UINT32)Bytes[1] << 8) |
+                          ((UINT32)Bytes[2] << 16) | ((UINT32)Bytes[3] << 24);
+    Status = OcA64Decode (Instructions[Count], &Decoded);
+    if (!EFI_ERROR (Status) &&
+        ((Decoded.Kind == OcA64Ldr) || (Decoded.Kind == OcA64Str)) &&
+        (Decoded.Width >= 0) && (Decoded.Width <= 3) &&
+        ((Decoded.Sign == 0) || ((Decoded.Kind == OcA64Ldr) && (Decoded.Width < 3))) &&
+        (Decoded.Writeback == 0) && (Decoded.Unprivileged == 0)) {
+      // Resolve memory only after preceding instructions have updated registers.
+      if (Count != 0) {
+        break;
+      }
+
+      DataAddress = (Decoded.Rn == 31 ? Cpu->Sp : Cpu->X[Decoded.Rn]) +
+                    (UINT64)(INT64)Decoded.Immediate;
+      Status = Arm64TcgResolveSpan (&Runtime->Config, DataAddress, (UINTN)1 << Decoded.Width, &DataSpan);
+      if (EFI_ERROR (Status)) {
+        Exit->Reason = Arm64TcgExitMemoryFault;
+        Exit->Far = DataAddress;
+        return EFI_SUCCESS;
+      }
+
+      MemoryBlock = TRUE;
+      Count = 1;
+      break;
+    }
+
+    if (EFI_ERROR (Status) ||
+        ((Decoded.Kind != OcA64Add) && (Decoded.Kind != OcA64Sub) &&
+         (Decoded.Kind != OcA64Adds) && (Decoded.Kind != OcA64Subs) &&
+         (Decoded.Kind != OcA64Movz) && (Decoded.Kind != OcA64Movk) &&
+         (Decoded.Kind != OcA64Nop) && !OcA64IsBranch (Decoded.Kind)) ||
+        ((Decoded.Kind == OcA64BCond) && (Decoded.BranchConsistent != 0)) ||
+        (((Decoded.Kind == OcA64Movz) || (Decoded.Kind == OcA64Movk)) &&
+         ((Decoded.Auxiliary < 0) || (Decoded.Auxiliary > 3) ||
+          ((Decoded.Width == 32) && (Decoded.Auxiliary > 1))))) {
+      if (Count == 0) {
+        Exit->Reason = Arm64TcgExitUnsupportedInstruction;
+        return EFI_SUCCESS;
+      }
+
+      break;
+    }
+
+    ++Count;
+    Address += 4;
+    if (OcA64IsBranch (Decoded.Kind)) {
+      break;
+    }
+  }
+
+  Status = Arm64X64JitCodePagesMakeWritable (&Runtime->Code);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  if (MemoryBlock) {
+    Status = OcQemuEmitMemory (
+               Instructions[0], (UINT8 *)(UINTN)Runtime->Code.Base,
+               Runtime->Code.PageCount << EFI_PAGE_SHIFT, &Written
+               );
+  } else {
+    Status = OcQemuEmitStraightBlock (
+               Instructions, Count, (UINT8 *)(UINTN)Runtime->Code.Base,
+               Runtime->Code.PageCount << EFI_PAGE_SHIFT, &Written
+               );
+  }
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  Status = Arm64X64JitCodePagesMakeExecutable (&Runtime->Code);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  // x86 instruction and data caches are coherent. No code is reused across calls.
+  if (MemoryBlock) {
+    ((ARM64_MEMORY_FUNCTION)(UINTN)Runtime->Code.Base) (Cpu, DataSpan);
+  } else {
+    ((ARM64_STRAIGHT_FUNCTION)(UINTN)Runtime->Code.Base) (Cpu);
+  }
+  Exit->InstructionCount = (UINT32)Count;
+  Exit->Pc = Cpu->Pc;
+  Exit->Reason = Count == MaxInstructions ? Arm64TcgExitInstructionLimit : Arm64TcgExitBlockComplete;
+  return EFI_SUCCESS;
 }
 
 EFI_STATUS
@@ -44,9 +212,25 @@ Arm64TcgRuntimeDestroy (
   IN OUT ARM64_TCG_RUNTIME  **Runtime
   )
 {
+  EFI_STATUS Status;
+
   if (Runtime == NULL) {
     return EFI_INVALID_PARAMETER;
   }
 
-  return (*Runtime == NULL) ? EFI_SUCCESS : EFI_UNSUPPORTED;
+  if (*Runtime == NULL) {
+    return EFI_SUCCESS;
+  }
+
+  Status = Arm64X64JitCodePagesFree (gBS, &(*Runtime)->Code);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  Status = gBS->FreePool (*Runtime);
+  if (!EFI_ERROR (Status)) {
+    *Runtime = NULL;
+  }
+
+  return Status;
 }

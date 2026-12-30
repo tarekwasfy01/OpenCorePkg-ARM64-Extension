@@ -82,3 +82,12 @@ selected decoded fields and returns unsupported for unmapped patterns.
 It does not translate or execute instructions. See
 [`Qemu/Decode/README.md`](Qemu/Decode/README.md) for reproduction and
 license details.
+
+## x86 scalar emitter
+
+The unmodified QEMU 11.2.0 `tcg/x86_64/tcg-target.c.inc` is under
+`Tcg/Qemu/Upstream/tcg/x86_64/`. It carries its MIT license and copyright
+notice. The source hash and extraction procedure are recorded in
+[`Qemu/Emitter/README.md`](Qemu/Emitter/README.md). Selected emitter
+primitives are compiled in EFI. The local adapter lowers a limited A64
+subset directly and does not implement the QEMU TCG IR pipeline.
