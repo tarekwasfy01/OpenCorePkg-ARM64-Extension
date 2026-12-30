@@ -23,6 +23,9 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
   EFI fixture passes under the local OVMF/QEMU test environment.
 - [HackintARM porting map](Docs/HackintARM-Porting-Map.md) records which parts
   are architectural references and which need a new x86-hosted implementation.
+- [External project and plist map](Docs/External-Projects.md) compares
+  HackintARM, ProjectMalum, Stambha, rv8 and ScarletNX, and defines when future
+  machine/device settings are ready to expose.
 - [Hybrid x86 kext execution](Docs/Hybrid-Kext-Execution.md) explains why a
   normal Intel kext cannot be switched on inside an ARM64 XNU guest and what
   narrower host-device bridge could be built instead.

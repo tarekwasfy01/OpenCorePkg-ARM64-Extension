@@ -6,6 +6,54 @@ OpenCore prototype. The current OpenCore code only exposes an ARM64 EFI picker
 handoff protocol; it does not execute ARM64 instructions or provide the
 VMApple platform.
 
+## Runtime and hardware-model references
+
+The following projects are useful for different layers. Their architectures
+are not interchangeable, and none supplies a ready-made set of OpenCore
+hardware-spoofing keys.
+
+| Project | Relevant design | What it can inform here | Boundary |
+| --- | --- | --- | --- |
+| [ProjectMalum](https://github.com/Cam396/ProjectMalum) | ARM64 macOS on a Raspberry Pi 5, with a board-specific translator/shim, drivers, and graphics path. | A board profile should describe real memory, timers, storage, network, display, and optional devices. Make each capability explicit and test it on the target. | It targets a real AArch64 BCM2712 board. Its translator and drivers do not model an x86 host or implement OpenCore's UEFI provider. The README lists security features that are absent, weakened, or disabled on that board; those are not safe defaults to copy. |
+| [Stambha](https://github.com/garvitsurana271/stambha) | Bare-metal UEFI ARM64-to-x86 translation with host-specific GPU, Wi-Fi, sound, and other device support. | The closest reference for separating CPU translation from hardware adapters and for declaring host/device compatibility. Its per-device support and experimental states suggest reporting capabilities instead of pretending a device exists. | It is a separate Rust UEFI platform and runtime. Its drivers, boot flow, and configuration are not OpenCore modules. Any code reuse needs file-level license and dependency review. |
+| [rv8](https://github.com/larkmjc/rv8) | RISC-V JIT, interpreter, soft MMU, full-system device interface, debugging and instruction profiling. | Layer boundaries and measurable CPU/MMU/device tests are useful when designing a small translator smoke suite. | It translates RISC-V, not AArch64, and its documented privileged ISA is old. Its translator is not an ARM64 backend. |
+| [ScarletNX](https://github.com/scarletnx/ScarletNX) | ARM64 static recompilation into host modules with a runtime ABI and service translation. | AOT versus JIT tradeoffs and the need for an explicit guest/runtime ABI are useful reference points. | Its stated workload is applications and console/system ABIs, not an ARM64 XNU kernel boot in EFI. GPL-3.0-or-later code must not be copied into this extension without a separate license decision. |
+
+The repositories state these top-level licenses: ProjectMalum MIT, Stambha
+GPL-2.0, rv8 MIT, and ScarletNX GPL-3.0-or-later. These labels do not replace
+checking the license and notices on each source file and dependency. This
+document reuses no source code from them.
+
+## Plist design for a future provider
+
+The current supported ARM64 setting remains `UEFI/Arm64Runtime/Mode`:
+
+| Key | Current values | Effect today |
+| --- | --- | --- |
+| `Mode` | `Disabled`, `Auto`, `Forced` | Controls ARM64 picker discovery and dispatch to an installed provider. It does not configure a CPU, virtual machine, device, or spoofed Apple chip. |
+
+Do not add a selectable profile or per-device toggle until a provider can
+construct the corresponding capability and a fixture can verify it. When that
+gate is met, keep settings grouped by behavior instead of one flat list:
+
+1. **Runtime** — backend and execution policy, including JIT/interpreter only
+   if both are actually built and testable.
+2. **Machine profile** — a named, versioned guest machine description with RAM
+   map, CPU feature set, timers, interrupt controller, firmware entry contract,
+   and device inventory.
+3. **Devices** — per-device enablement and supported parameters, with explicit
+   unavailable/experimental status. PCI IDs or SMBIOS values alone must never
+   imply a functional device.
+4. **Security** — explicit, conservative behavior. Do not expose fake T2/SEP
+   claims or settings that silently disable signature checks or Secure Boot.
+5. **Diagnostics** — serial/boot logging and counters that can be correlated
+   with benchmark artifacts.
+
+The default profile must retain ordinary OpenCore behavior. Unsupported keys
+should fail schema validation or be omitted, not be accepted as inert
+placeholders. This keeps future configuration reviewable and avoids plist
+files that claim a hardware stack the runtime does not provide.
+
 ## QEMU `vmapple` and Ambrosia
 
 Upstream QEMU's [`vmapple` machine](https://www.qemu.org/docs/master/system/arm/vmapple.html)
@@ -134,3 +182,7 @@ module. No third-party source or guest image is copied by this note.
 - [Ambrosia firmware and boot flow](https://github.com/steelbrain/ambrosia)
 - [reims-vgpu architecture](https://github.com/steelbrain/reims-vgpu)
 - [QEMU per-file license guidance](https://github.com/qemu/qemu/blob/master/LICENSE)
+- [ProjectMalum](https://github.com/Cam396/ProjectMalum)
+- [Stambha](https://github.com/garvitsurana271/stambha)
+- [rv8](https://github.com/larkmjc/rv8)
+- [ScarletNX](https://github.com/scarletnx/ScarletNX)

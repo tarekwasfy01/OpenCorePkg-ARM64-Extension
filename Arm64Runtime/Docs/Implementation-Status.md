@@ -22,6 +22,11 @@ It is a checkpoint for the ARM64 OpenCore extension, not a macOS boot claim.
 | Benchmarks | Existing raw CSV/JSON cover OpenCore picker smoke runs and standalone QEMU CPU/ISA workloads. A 30-run picker sample is documented. | These do not measure an integrated ARM64 runtime, macOS, Kexts, or an Intel native macOS baseline. | Keep labels and raw data; begin runtime throughput/latency measurements only after the in-process acceptance gate passes. |
 | Contribution and merge | Branch `tarekwasfy01-arm64-runtime-20261230` is on the user's `fork` remote. Contribution notes cover small commits, XCODE5, tests, and PR review. | No upstream maintainer review or macOS 27 boot result exists. Some fixture-dependent checks are not self-contained for a clean clone. | Maintain focused commits, record exact commands/results, and open a PR only after design feedback and a complete diff review. |
 
+The external-project comparison and the gate for future hardware/profile plist
+options are in [`External-Projects.md`](External-Projects.md). No new device
+settings were added because the provider currently has no emulated hardware
+capabilities to configure.
+
 ## Immediate sequence
 
 1. Keep the existing picker, policy, host bridge and EFI fixture checks green.
