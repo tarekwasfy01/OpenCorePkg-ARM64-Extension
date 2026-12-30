@@ -15,6 +15,65 @@
 
 typedef UINT32 (EFIAPI *JIT_PROBE)(VOID);
 
+#ifdef ARM64_TCG_CAPTURE_TEST
+#include "CapturedTcgBlock.h"
+
+#define TCG_BLOCK_OFFSET  0x100
+#define TCG_GUEST_PC      0x40080000ULL
+
+// Layout offsets from the audited TB for this QEMU build.
+typedef struct {
+  UINT8   BeforeX2[0x50];
+  UINT64  X2;
+  UINT8   BeforePc[0x140 - 0x58];
+  UINT64  Pc;
+  UINT8   BeforeCarry[0x218 - 0x148];
+  UINT32  Carry;
+} CAPTURED_ARM_STATE;
+
+typedef UINTN (__attribute__((sysv_abi)) *QEMU_TCG_PROLOGUE)(VOID *Env, CONST VOID *Block);
+
+STATIC
+EFI_STATUS
+RunCapturedBlock (
+  IN EFI_BOOT_SERVICES        *Services,
+  IN ARM64_X64_JIT_CODE_PAGES *Code,
+  IN UINT8                    *Buffer
+  )
+{
+  // CPUState fields reached through negative offsets precede the ARM state.
+  STATIC struct {
+    UINT64              Prefix[128];
+    CAPTURED_ARM_STATE  Arm;
+  } State;
+  CAPTURED_ARM_STATE *Env;
+  EFI_STATUS Status;
+
+  Status = Arm64X64JitCodePagesMakeWritable (Code);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  Services->SetMem (&State, sizeof (State), 0);
+  Env = &State.Arm;
+  Env->Pc = TCG_GUEST_PC;
+  Env->X2 = MAX_UINT64;
+  Services->CopyMem (Buffer, (VOID *)mQemuPrologue, sizeof (mQemuPrologue));
+  Services->CopyMem (Buffer + TCG_BLOCK_OFFSET, (VOID *)mQemuBlock, sizeof (mQemuBlock));
+  Status = Arm64X64JitCodePagesMakeExecutable (Code);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  ((QEMU_TCG_PROLOGUE)(UINTN)Buffer) (Env, Buffer + TCG_BLOCK_OFFSET);
+  if ((Env->X2 != 0) || (Env->Carry != 1) || (Env->Pc != TCG_GUEST_PC + 12)) {
+    return EFI_DEVICE_ERROR;
+  }
+
+  return EFI_SUCCESS;
+}
+#endif
+
 STATIC
 BOOLEAN
 HasProtection (
@@ -130,6 +189,16 @@ EfiMain (
     Status = EFI_DEVICE_ERROR;
     goto Finish;
   }
+
+#ifdef ARM64_TCG_CAPTURE_TEST
+  Status = RunCapturedBlock (SystemTable->BootServices, &Code, Buffer);
+  if (!EFI_ERROR (Status)) {
+    SystemTable->ConOut->OutputString (
+                           SystemTable->ConOut,
+                           L"PASS QEMU TCG captured AArch64 block in EFI\r\n"
+                           );
+  }
+#endif
 
 Finish:
   FreeStatus = Arm64X64JitCodePagesFree (SystemTable->BootServices, &Code);

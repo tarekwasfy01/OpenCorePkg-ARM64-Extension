@@ -13,6 +13,12 @@ qemu_pid=
 trap 'if [ -n "$qemu_pid" ]; then kill "$qemu_pid" 2>/dev/null || true; wait "$qemu_pid" 2>/dev/null || true; fi; rm -rf "$tmp_root"' EXIT HUP INT TERM
 
 mkdir -p "$tmp_root/esp/EFI/BOOT"
+set --
+if [ -n "${TCG_CAPTURE_LOG:-}" ]; then
+  python3 "$repo_root/Arm64Runtime/Tcg/Tests/CaptureTcgBlock.py" "$TCG_CAPTURE_LOG" \
+    > "$tmp_root/CapturedTcgBlock.h"
+  set -- -DARM64_TCG_CAPTURE_TEST -I"$tmp_root"
+fi
 for source in \
   "$repo_root/Arm64Runtime/Tcg/X64JitCodePages.c" \
   "$repo_root/Arm64Runtime/Tcg/RuntimeConfig.c" \
@@ -23,7 +29,7 @@ for source in \
   object="$tmp_root/$(basename "$source" .c).obj"
   clang --target=x86_64-pc-windows-msvc -std=c11 -O2 -ffreestanding -fshort-wchar \
     -fno-stack-protector -mno-red-zone -Wall -Wextra -Werror \
-    -I"$include_root" -I"$include_root/X64" -c "$source" -o "$object"
+    -I"$include_root" -I"$include_root/X64" "$@" -c "$source" -o "$object"
 done
 
 "$zig" lld-link /subsystem:efi_application /entry:EfiMain /nodefaultlib \

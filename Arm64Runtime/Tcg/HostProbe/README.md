@@ -14,3 +14,31 @@ those host dependencies and linking the translator into an EFI executable.
 The probe compiles QEMU's original entry point from the existing checkout
 with a renamed symbol. It refreshes two QMP objects against the generated
 configuration because the local object cache mixed D-Bus configurations.
+
+## Execute a captured block in X64 EFI
+
+From the OpenCorePkg root, build the existing ARM probe and capture its
+translation with the local QEMU build.
+
+```sh
+sh ../arm64-extension/tests/test-tcg.sh
+trace_dir=$(mktemp -d)
+../qemu-build/qemu-system-aarch64 -M virt -accel tcg,thread=single \
+  -cpu max,sve=off,sme=off -m 256 -display none -serial stdio \
+  -monitor none -nic none -semihosting-config enable=on,target=native \
+  -kernel ../arm64-extension/build/cpu-probe.elf \
+  -d in_asm,out_asm -D "$trace_dir/tcg.log"
+TCG_CAPTURE_LOG="$trace_dir/tcg.log" Arm64Runtime/Tcg/Tests/run-efi.sh
+```
+
+The optional EFI test accepts only the audited prologue and first block
+from this build. It preserves their relative addresses when copying them into
+EFI code pages. The firmware calls the prologue with the SysV calling
+convention and checks X2, carry, and the next guest PC. The scalar fixture
+replaces the epilogue's three-byte AVX instruction with NOPs because the test
+firmware leaves OSXSAVE disabled. Other QEMU builds may emit different code
+and will be rejected by the fixture's digest checks.
+
+This result covers execution of one pretranslated arithmetic and branch
+block under OVMF. QEMU still generates the block on macOS. Translation in
+firmware, guest load/store helpers and the runtime provider remain open.
