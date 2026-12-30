@@ -15,7 +15,17 @@ in each candidate's own header. Actual imports are listed separately below. The 
 adapted; generated decoders and all indirect dependencies still need their own
 entries before code is imported.
 
-## Candidate first-block closure
+## TCG code-generation probe
+
+The unmodified QEMU TCG sources and their header closure are imported under
+`Qemu/Upstream`. The exact files and hashes are recorded in
+`Qemu/Port/UPSTREAM.sha256`. The freestanding compatibility headers and
+single-vCPU EFI test host live under `Qemu/Port`. The probe executes
+QEMU-generated x64 code in OVMF and checks 40 standalone QEMU reference
+cases. It is not the OpenCore runtime backend. See `Qemu/Port/README.md`
+for reproduction and limitations.
+
+## Original candidate first-block closure
 
 | QEMU path | Observed file license | Intended role | State |
 | --- | --- | --- | --- |
@@ -31,8 +41,8 @@ entries before code is imported.
 | `accel/tcg/cpu-exec.c` | LGPL-2.1-or-later | CPU/TB execution loop | Candidate; not copied |
 | `accel/tcg/cpu-exec-common.c` | LGPL-2.1-or-later | Shared execution support | Candidate; not copied |
 | `accel/tcg/translate-all.c` | LGPL-2.1-or-later | Translation block/code-cache support | Candidate; not copied |
-| `tcg/tcg.c`, `tcg/tcg-op.c`, `tcg/tcg-common.c`, `tcg/optimize.c`, `tcg/region.c` | MIT-style license in each file | TCG IR, optimization, regions and code generation | Candidate; not copied |
-| `tcg/x86_64/tcg-target.c.inc` | MIT-style license | Native x86-64 JIT backend | Candidate; not copied |
+| `tcg/tcg.c`, `tcg/tcg-op.c`, `tcg/tcg-common.c`, `tcg/optimize.c`, `tcg/region.c` | MIT-style license in each file | TCG IR, optimization, regions and code generation | Imported for EFI probe except region.c |
+| `tcg/x86_64/tcg-target.c.inc` | MIT-style license | Native x86-64 JIT backend | Imported |
 | `include/tcg/tcg.h` | MIT-style license | TCG public/internal types | Candidate; not copied |
 | Generated `a64.decode` output | LGPL-2.1-or-later input and generator | Decode dispatch for A64 instructions | Generated and compiled in EFI; selected callbacks only |
 
