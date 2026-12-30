@@ -284,3 +284,30 @@ HackintARM platform devices as separate test dimensions.
 Do not compare against Nullmoth, Hao, Anathema, or a native macOS host until
 the same workload, host, guest image, and measurement procedure can be run on
 each system. No such apples-to-apples result exists yet.
+
+## Interleaved 30-run OpenCore picker matrix
+
+`results/opencore-picker-smoke-20261230T204429Z.json` and its CSV contain 30
+measured runs per case after three warmups per case. The cases were
+interleaved with seed `20261230`; all 60 measured invocations passed. One of
+the three `provider_policy_denied` warmups failed its expected-marker check
+(exit 1); the raw JSON and serial log are retained. The other five warmups
+passed. This warmup failure does not alter the measured pass count, but it
+should be investigated before treating the harness as fully stable. The
+build, host, firmware and QEMU metadata are in the JSON file. Values are
+milliseconds; each cell gives median / nearest-rank p95 / minimum / maximum /
+sample SD / CV:
+
+| Metric | Provider absent | Provider loaded, policy denied |
+| --- | ---: | ---: |
+| QEMU start to picker | 2807.28 / 3095.76 / 2663.33 / 3248.98 / 114.01 / 4.05% | 2827.68 / 3038.52 / 2682.97 / 3079.25 / 96.88 / 3.41% |
+| Full harness script | 3358.57 / 3794.47 / 3182.91 / 3839.78 / 140.75 / 4.18% | 3368.09 / 3621.85 / 3182.38 / 3638.42 / 111.65 / 3.30% |
+
+Nearest-rank p95 with 30 observations is descriptive and remains a weak
+estimate of tail latency. The script time includes fixture setup and QEMU
+teardown. Startup-to-picker is the more direct boot-path metric. The two cases
+perform different checks, so their small median difference is not a provider
+overhead measurement. Neither case executes ARM64 instructions: this is a
+repeatability and picker smoke matrix only, not a slowdown result for the
+proposed runtime. The raw per-run data and serial output are retained in
+`results/opencore-picker-smoke-20261230T204429Z-logs/`.

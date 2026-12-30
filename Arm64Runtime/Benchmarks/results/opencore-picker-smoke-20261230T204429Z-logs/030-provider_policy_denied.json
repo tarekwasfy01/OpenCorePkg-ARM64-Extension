@@ -1,0 +1,6 @@
+{
+  "mode": "policy_denied",
+  "qemu_start_to_picker_ms": 2838.501413,
+  "qemu_start_to_policy_ms": 2838.707162,
+  "poll_interval_ms": 5
+}

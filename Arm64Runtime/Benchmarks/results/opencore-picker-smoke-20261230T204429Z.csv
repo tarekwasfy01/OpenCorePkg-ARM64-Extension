@@ -1,0 +1,202 @@
+case,error,iteration,metrics_file,mode,order,phase,qemu_start_to_picker_ms,return_code,script_wall_ms,serial_log_file,status,stderr,stdout
+provider_policy_denied,,1,opencore-picker-smoke-20261230T204429Z-logs/001-provider_policy_denied.json,policy_denied,1,warmup,3206.42349,0,3892.875742,opencore-picker-smoke-20261230T204429Z-logs/001-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74227 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,1,opencore-picker-smoke-20261230T204429Z-logs/002-provider_absent.json,provider_absent,2,warmup,3283.005527,0,3952.066588,opencore-picker-smoke-20261230T204429Z-logs/002-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74341 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,2,opencore-picker-smoke-20261230T204429Z-logs/003-provider_policy_denied.json,policy_denied,3,warmup,3163.188454,0,3812.6698,opencore-picker-smoke-20261230T204429Z-logs/003-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74361 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,2,opencore-picker-smoke-20261230T204429Z-logs/004-provider_absent.json,provider_absent,4,warmup,3062.057496,0,3675.740917,opencore-picker-smoke-20261230T204429Z-logs/004-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74385 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,3,opencore-picker-smoke-20261230T204429Z-logs/005-provider_policy_denied.json,,5,warmup,,1,7862.923085,opencore-picker-smoke-20261230T204429Z-logs/005-provider_policy_denied.serial.log,fail,"qemu-system-x86_64: terminating on signal 15 from pid 74406 (<unknown process>)
+Traceback (most recent call last):
+  File ""/Users/tarek/Documents/Codex/2026-12-30/k/work/arm64-extension/tests/test-auto-route.py"", line 129, in <module>
+    raise RuntimeError(f""Expected ARM64 policy denial. See {log}"")
+RuntimeError: Expected ARM64 policy denial. See /Users/tarek/Documents/Codex/2026-12-30/k/work/arm64-extension/build/auto-route-vm.log
+",
+provider_absent,,3,opencore-picker-smoke-20261230T204429Z-logs/006-provider_absent.json,provider_absent,6,warmup,3325.963716,0,4338.111012,opencore-picker-smoke-20261230T204429Z-logs/006-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74430 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_absent,,1,opencore-picker-smoke-20261230T204429Z-logs/007-provider_absent.json,provider_absent,7,measured,3095.756377,0,3839.781603,opencore-picker-smoke-20261230T204429Z-logs/007-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74449 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,1,opencore-picker-smoke-20261230T204429Z-logs/008-provider_policy_denied.json,policy_denied,8,measured,3079.251948,0,3638.421417,opencore-picker-smoke-20261230T204429Z-logs/008-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74468 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_policy_denied,,2,opencore-picker-smoke-20261230T204429Z-logs/009-provider_policy_denied.json,policy_denied,9,measured,3010.022101,0,3561.998283,opencore-picker-smoke-20261230T204429Z-logs/009-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74489 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,2,opencore-picker-smoke-20261230T204429Z-logs/010-provider_absent.json,provider_absent,10,measured,2791.183934,0,3367.625878,opencore-picker-smoke-20261230T204429Z-logs/010-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74508 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,3,opencore-picker-smoke-20261230T204429Z-logs/011-provider_policy_denied.json,policy_denied,11,measured,2790.625415,0,3365.387423,opencore-picker-smoke-20261230T204429Z-logs/011-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74527 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,3,opencore-picker-smoke-20261230T204429Z-logs/012-provider_absent.json,provider_absent,12,measured,2742.743245,0,3276.467719,opencore-picker-smoke-20261230T204429Z-logs/012-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74547 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,4,opencore-picker-smoke-20261230T204429Z-logs/013-provider_policy_denied.json,policy_denied,13,measured,3038.516538,0,3582.044435,opencore-picker-smoke-20261230T204429Z-logs/013-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74566 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,4,opencore-picker-smoke-20261230T204429Z-logs/014-provider_absent.json,provider_absent,14,measured,2781.50719,0,3386.871065,opencore-picker-smoke-20261230T204429Z-logs/014-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74585 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_absent,,5,opencore-picker-smoke-20261230T204429Z-logs/015-provider_absent.json,provider_absent,15,measured,2798.84328,0,3340.256556,opencore-picker-smoke-20261230T204429Z-logs/015-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74605 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,5,opencore-picker-smoke-20261230T204429Z-logs/016-provider_policy_denied.json,policy_denied,16,measured,2782.945717,0,3330.715172,opencore-picker-smoke-20261230T204429Z-logs/016-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74624 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,6,opencore-picker-smoke-20261230T204429Z-logs/017-provider_absent.json,provider_absent,17,measured,2819.629296,0,3380.083837,opencore-picker-smoke-20261230T204429Z-logs/017-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74643 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,6,opencore-picker-smoke-20261230T204429Z-logs/018-provider_policy_denied.json,policy_denied,18,measured,2785.747442,0,3347.838477,opencore-picker-smoke-20261230T204429Z-logs/018-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74663 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,7,opencore-picker-smoke-20261230T204429Z-logs/019-provider_absent.json,provider_absent,19,measured,2807.372869,0,3348.785143,opencore-picker-smoke-20261230T204429Z-logs/019-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74682 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,7,opencore-picker-smoke-20261230T204429Z-logs/020-provider_policy_denied.json,policy_denied,20,measured,2865.389088,0,3397.883374,opencore-picker-smoke-20261230T204429Z-logs/020-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74701 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,8,opencore-picker-smoke-20261230T204429Z-logs/021-provider_absent.json,provider_absent,21,measured,2719.219233,0,3280.068968,opencore-picker-smoke-20261230T204429Z-logs/021-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74721 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,8,opencore-picker-smoke-20261230T204429Z-logs/022-provider_policy_denied.json,policy_denied,22,measured,2878.424782,0,3394.368324,opencore-picker-smoke-20261230T204429Z-logs/022-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74740 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,9,opencore-picker-smoke-20261230T204429Z-logs/023-provider_absent.json,provider_absent,23,measured,2837.502989,0,3409.413106,opencore-picker-smoke-20261230T204429Z-logs/023-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74759 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,9,opencore-picker-smoke-20261230T204429Z-logs/024-provider_policy_denied.json,policy_denied,24,measured,2682.971468,0,3182.376325,opencore-picker-smoke-20261230T204429Z-logs/024-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74779 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,10,opencore-picker-smoke-20261230T204429Z-logs/025-provider_absent.json,provider_absent,25,measured,2825.782796,0,3334.765969,opencore-picker-smoke-20261230T204429Z-logs/025-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74798 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,10,opencore-picker-smoke-20261230T204429Z-logs/026-provider_policy_denied.json,policy_denied,26,measured,2828.00406,0,3382.435706,opencore-picker-smoke-20261230T204429Z-logs/026-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74817 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,11,opencore-picker-smoke-20261230T204429Z-logs/027-provider_absent.json,provider_absent,27,measured,2770.423877,0,3327.744456,opencore-picker-smoke-20261230T204429Z-logs/027-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74837 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,11,opencore-picker-smoke-20261230T204429Z-logs/028-provider_policy_denied.json,policy_denied,28,measured,2832.388509,0,3365.480384,opencore-picker-smoke-20261230T204429Z-logs/028-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74856 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,12,opencore-picker-smoke-20261230T204429Z-logs/029-provider_absent.json,provider_absent,29,measured,2839.393276,0,3387.325124,opencore-picker-smoke-20261230T204429Z-logs/029-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74875 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,12,opencore-picker-smoke-20261230T204429Z-logs/030-provider_policy_denied.json,policy_denied,30,measured,2838.501413,0,3401.699499,opencore-picker-smoke-20261230T204429Z-logs/030-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74895 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,13,opencore-picker-smoke-20261230T204429Z-logs/031-provider_absent.json,provider_absent,31,measured,2738.343669,0,3299.700611,opencore-picker-smoke-20261230T204429Z-logs/031-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74914 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,13,opencore-picker-smoke-20261230T204429Z-logs/032-provider_policy_denied.json,policy_denied,32,measured,2851.633829,0,3370.689969,opencore-picker-smoke-20261230T204429Z-logs/032-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74933 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,14,opencore-picker-smoke-20261230T204429Z-logs/033-provider_absent.json,provider_absent,33,measured,2710.740468,0,3222.49992,opencore-picker-smoke-20261230T204429Z-logs/033-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74953 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,14,opencore-picker-smoke-20261230T204429Z-logs/034-provider_policy_denied.json,policy_denied,34,measured,2750.192247,0,3259.476988,opencore-picker-smoke-20261230T204429Z-logs/034-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74972 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,15,opencore-picker-smoke-20261230T204429Z-logs/035-provider_absent.json,provider_absent,35,measured,2709.071722,0,3244.009197,opencore-picker-smoke-20261230T204429Z-logs/035-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 74991 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,15,opencore-picker-smoke-20261230T204429Z-logs/036-provider_policy_denied.json,policy_denied,36,measured,2809.256405,0,3407.998004,opencore-picker-smoke-20261230T204429Z-logs/036-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75011 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_policy_denied,,16,opencore-picker-smoke-20261230T204429Z-logs/037-provider_policy_denied.json,policy_denied,37,measured,2764.225978,0,3287.312351,opencore-picker-smoke-20261230T204429Z-logs/037-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75030 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,16,opencore-picker-smoke-20261230T204429Z-logs/038-provider_absent.json,provider_absent,38,measured,2859.227365,0,3371.835022,opencore-picker-smoke-20261230T204429Z-logs/038-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75049 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,17,opencore-picker-smoke-20261230T204429Z-logs/039-provider_policy_denied.json,policy_denied,39,measured,2719.301026,0,3251.297521,opencore-picker-smoke-20261230T204429Z-logs/039-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75069 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,17,opencore-picker-smoke-20261230T204429Z-logs/040-provider_absent.json,provider_absent,40,measured,2695.042092,0,3203.687604,opencore-picker-smoke-20261230T204429Z-logs/040-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75088 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,18,opencore-picker-smoke-20261230T204429Z-logs/041-provider_policy_denied.json,policy_denied,41,measured,2770.262746,0,3296.97722,opencore-picker-smoke-20261230T204429Z-logs/041-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75107 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,18,opencore-picker-smoke-20261230T204429Z-logs/042-provider_absent.json,provider_absent,42,measured,3248.984305,0,3794.466356,opencore-picker-smoke-20261230T204429Z-logs/042-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75127 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,19,opencore-picker-smoke-20261230T204429Z-logs/043-provider_policy_denied.json,policy_denied,43,measured,3007.63882,0,3621.849446,opencore-picker-smoke-20261230T204429Z-logs/043-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75146 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,19,opencore-picker-smoke-20261230T204429Z-logs/044-provider_absent.json,provider_absent,44,measured,2833.411488,0,3486.835748,opencore-picker-smoke-20261230T204429Z-logs/044-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75165 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_absent,,20,opencore-picker-smoke-20261230T204429Z-logs/045-provider_absent.json,provider_absent,45,measured,2807.180903,0,3349.51368,opencore-picker-smoke-20261230T204429Z-logs/045-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75185 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,20,opencore-picker-smoke-20261230T204429Z-logs/046-provider_policy_denied.json,policy_denied,46,measured,2802.796418,0,3334.402539,opencore-picker-smoke-20261230T204429Z-logs/046-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75204 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,21,opencore-picker-smoke-20261230T204429Z-logs/047-provider_absent.json,provider_absent,47,measured,2867.947329,0,3387.182669,opencore-picker-smoke-20261230T204429Z-logs/047-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75224 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,21,opencore-picker-smoke-20261230T204429Z-logs/048-provider_policy_denied.json,policy_denied,48,measured,2957.943356,0,3519.793412,opencore-picker-smoke-20261230T204429Z-logs/048-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75243 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,22,opencore-picker-smoke-20261230T204429Z-logs/049-provider_absent.json,provider_absent,49,measured,2836.364544,0,3402.199438,opencore-picker-smoke-20261230T204429Z-logs/049-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75262 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,22,opencore-picker-smoke-20261230T204429Z-logs/050-provider_policy_denied.json,policy_denied,50,measured,2854.387627,0,3411.818501,opencore-picker-smoke-20261230T204429Z-logs/050-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75282 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,23,opencore-picker-smoke-20261230T204429Z-logs/051-provider_absent.json,provider_absent,51,measured,2858.970232,0,3408.866672,opencore-picker-smoke-20261230T204429Z-logs/051-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75301 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,23,opencore-picker-smoke-20261230T204429Z-logs/052-provider_policy_denied.json,policy_denied,52,measured,2877.263447,0,3447.92197,opencore-picker-smoke-20261230T204429Z-logs/052-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75320 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_policy_denied,,24,opencore-picker-smoke-20261230T204429Z-logs/053-provider_policy_denied.json,policy_denied,53,measured,2827.361488,0,3376.7505,opencore-picker-smoke-20261230T204429Z-logs/053-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75340 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,24,opencore-picker-smoke-20261230T204429Z-logs/054-provider_absent.json,provider_absent,54,measured,2798.799699,0,3321.627134,opencore-picker-smoke-20261230T204429Z-logs/054-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75359 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_absent,,25,opencore-picker-smoke-20261230T204429Z-logs/055-provider_absent.json,provider_absent,55,measured,2873.341974,0,3446.521216,opencore-picker-smoke-20261230T204429Z-logs/055-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75378 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,25,opencore-picker-smoke-20261230T204429Z-logs/056-provider_policy_denied.json,policy_denied,56,measured,2788.725107,0,3308.743829,opencore-picker-smoke-20261230T204429Z-logs/056-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75398 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_policy_denied,,26,opencore-picker-smoke-20261230T204429Z-logs/057-provider_policy_denied.json,policy_denied,57,measured,2815.064118,0,3338.114397,opencore-picker-smoke-20261230T204429Z-logs/057-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75417 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,26,opencore-picker-smoke-20261230T204429Z-logs/058-provider_absent.json,provider_absent,58,measured,2831.402356,0,3377.366585,opencore-picker-smoke-20261230T204429Z-logs/058-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75436 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_absent,,27,opencore-picker-smoke-20261230T204429Z-logs/059-provider_absent.json,provider_absent,59,measured,2847.417541,0,3371.575939,opencore-picker-smoke-20261230T204429Z-logs/059-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75456 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,27,opencore-picker-smoke-20261230T204429Z-logs/060-provider_policy_denied.json,policy_denied,60,measured,2888.962282,0,3483.662413,opencore-picker-smoke-20261230T204429Z-logs/060-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75475 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_policy_denied,,28,opencore-picker-smoke-20261230T204429Z-logs/061-provider_policy_denied.json,policy_denied,61,measured,2831.915451,0,3347.790557,opencore-picker-smoke-20261230T204429Z-logs/061-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75494 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,28,opencore-picker-smoke-20261230T204429Z-logs/062-provider_absent.json,provider_absent,62,measured,2751.052504,0,3297.849318,opencore-picker-smoke-20261230T204429Z-logs/062-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75514 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,29,opencore-picker-smoke-20261230T204429Z-logs/063-provider_policy_denied.json,policy_denied,63,measured,2709.694982,0,3241.127707,opencore-picker-smoke-20261230T204429Z-logs/063-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75533 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,29,opencore-picker-smoke-20261230T204429Z-logs/064-provider_absent.json,provider_absent,64,measured,2724.559649,0,3249.287412,opencore-picker-smoke-20261230T204429Z-logs/064-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75552 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"
+provider_policy_denied,,30,opencore-picker-smoke-20261230T204429Z-logs/065-provider_policy_denied.json,policy_denied,65,measured,2746.001847,0,3299.074748,opencore-picker-smoke-20261230T204429Z-logs/065-provider_policy_denied.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75572 (<unknown process>)
+","PASS OpenCore withheld ARM64 routing when firmware state was unavailable
+"
+provider_absent,,30,opencore-picker-smoke-20261230T204429Z-logs/066-provider_absent.json,provider_absent,66,measured,2663.330609,0,3182.906236,opencore-picker-smoke-20261230T204429Z-logs/066-provider_absent.serial.log,pass,"qemu-system-x86_64: terminating on signal 15 from pid 75591 (<unknown process>)
+","PASS OpenCore hides BOOTAA64.EFI without a runtime provider
+"

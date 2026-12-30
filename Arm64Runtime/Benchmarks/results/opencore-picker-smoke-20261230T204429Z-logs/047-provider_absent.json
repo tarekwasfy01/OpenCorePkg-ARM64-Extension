@@ -1,0 +1,5 @@
+{
+  "mode": "provider_absent",
+  "qemu_start_to_picker_ms": 2867.947329,
+  "poll_interval_ms": 5
+}
