@@ -16,6 +16,8 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
 - HackintARM's platform devices and boot assumptions have not been integrated
   into this directory. They must be modeled behind explicit configuration and
   tested per device.
+- [HackintARM porting map](Docs/HackintARM-Porting-Map.md) records which parts
+  are architectural references and which need a new x86-hosted implementation.
 - `UEFI -> Arm64Runtime -> Mode` is implemented as `Disabled`, `Auto` or
   `Forced`. The default is `Disabled`; `Forced` still respects firmware policy
   and Secure Boot.
