@@ -16,6 +16,7 @@
 [Sources]
   X64JitCodePages.c
   RuntimeConfig.c
+  GuestMemory.c
 
 [Packages]
   MdePkg/MdePkg.dec

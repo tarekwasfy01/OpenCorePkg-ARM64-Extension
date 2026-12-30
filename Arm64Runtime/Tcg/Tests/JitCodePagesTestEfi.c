@@ -11,6 +11,7 @@
 
 #include "../X64JitCodePages.h"
 #include "../Arm64TcgRuntime.h"
+#include "../GuestMemory.h"
 
 typedef UINT32 (EFIAPI *JIT_PROBE)(VOID);
 
@@ -43,6 +44,7 @@ EfiMain (
 {
   ARM64_X64_JIT_CODE_PAGES  Code;
   ARM64_TCG_RUNTIME_CONFIG Config;
+  VOID                     *Resolved;
   UINT8                     *Buffer;
   EFI_STATUS                Status;
   EFI_STATUS                FreeStatus;
@@ -83,6 +85,17 @@ EfiMain (
   Config.GuestRam = Buffer;
   Config.Reserved = 1;
   if (Arm64TcgValidateConfig (&Config) != EFI_INVALID_PARAMETER) {
+    Status = EFI_INVALID_PARAMETER;
+    goto Finish;
+  }
+
+  Config.Reserved = 0;
+  if ((Arm64TcgResolveSpan (&Config, EFI_PAGE_SIZE - 1, 1, &Resolved) != EFI_SUCCESS) ||
+      (Resolved != Buffer + EFI_PAGE_SIZE - 1) ||
+      (Arm64TcgResolveSpan (&Config, EFI_PAGE_SIZE - 1, 2, &Resolved) != EFI_BAD_BUFFER_SIZE) ||
+      (Resolved != NULL) ||
+      (Arm64TcgResolveSpan (&Config, MAX_UINT64, 1, &Resolved) != EFI_BAD_BUFFER_SIZE) ||
+      (Arm64TcgResolveSpan (&Config, 0, 0, &Resolved) != EFI_INVALID_PARAMETER)) {
     Status = EFI_INVALID_PARAMETER;
     goto Finish;
   }
