@@ -1,0 +1,20 @@
+## @file
+#  Guest-to-host ARM64 bridge validation and dispatch library.
+#
+#  SPDX-License-Identifier: GPL-2.0-or-later
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = Arm64HostBridgeLib
+  FILE_GUID                      = 46A56A84-98E4-4A56-9798-A747924CC093
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = OcArm64HostBridgeLib|DXE_DRIVER DXE_RUNTIME_DRIVER UEFI_DRIVER UEFI_APPLICATION
+
+[Sources]
+  Arm64HostBridge.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  OpenCorePkg/OpenCorePkg.dec

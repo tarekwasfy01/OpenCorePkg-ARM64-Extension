@@ -28,6 +28,11 @@ its kernel dependencies and either porting its guest-facing driver or proving
 that its relevant host-side code has no x86 XNU dependency. See
 [`../Docs/Hybrid-Kext-Execution.md`](../Docs/Hybrid-Kext-Execution.md).
 
+`Arm64HostBridgeLib.inf` is registered as a separate library component in the
+OpenCore DSC. The official build compiles it for X64 and IA32 in DEBUG, RELEASE
+and NOOPT. No current OpenCore application links the library yet; the future
+runtime provider is its intended consumer.
+
 ## Validation tests
 
 With EDK II headers and clang available, run the host-side validator test:

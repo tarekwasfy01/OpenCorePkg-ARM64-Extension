@@ -914,6 +914,9 @@
   OcBootManagementLib|Include/Acidanthera/Library/OcBootManagementLib.h
 
   ##  @libraryclass
+  OcArm64HostBridgeLib|Arm64Runtime/Bridge/Arm64HostBridge.h
+
+  ##  @libraryclass
   OcBootServicesTableLib|Include/Acidanthera/Library/OcBootServicesTableLib.h
 
   ##  @libraryclass
