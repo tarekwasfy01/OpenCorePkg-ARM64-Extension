@@ -18,6 +18,7 @@
   RuntimeConfig.c
   RuntimeBackend.c
   GuestMemory.c
+  BlockIndex.c
   Qemu/CpuInfo.c
   Qemu/host/cpuinfo.h
   Qemu/qemu/cpuid.h

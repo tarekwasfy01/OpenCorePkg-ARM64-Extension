@@ -16,6 +16,12 @@
 
 typedef UINT32 (EFIAPI *JIT_PROBE)(VOID);
 
+EFI_STATUS
+EFIAPI
+Arm64TcgTestBlockIndex (
+  VOID
+  );
+
 #ifdef ARM64_TCG_CAPTURE_TEST
 #include "CapturedTcgBlock.h"
 
@@ -184,6 +190,13 @@ EfiMain (
   STATIC CONST UINT8        Instructions[] = { 0xB8, 42, 0, 0, 0, 0xC3 };
 
   (VOID)ImageHandle;
+  Status = Arm64TcgTestBlockIndex ();
+  if (EFI_ERROR (Status)) {
+    SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL TCG block index\r\n");
+    return Status;
+  }
+
+  SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS TCG block index\r\n");
   if ((cpuinfo_init () & (CPUINFO_ALWAYS | CPUINFO_SSE2)) != (CPUINFO_ALWAYS | CPUINFO_SSE2)) {
     SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL QEMU host CPU detection\r\n");
     return EFI_UNSUPPORTED;
