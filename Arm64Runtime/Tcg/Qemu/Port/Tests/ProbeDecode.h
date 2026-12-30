@@ -5,7 +5,7 @@
 #ifndef OC_PROBE_DECODE_H
 #define OC_PROBE_DECODE_H
 enum { OcProbeMovz, OcProbeMovk, OcProbeAdd, OcProbeSub, OcProbeNop, OcProbeB, OcProbeBl, OcProbeAdds, OcProbeSubs, OcProbeLdr, OcProbeStr,
-       OcProbeBCond, OcProbeCb, OcProbeTb, OcProbeBr, OcProbeBlr, OcProbeRet };
+       OcProbeBCond, OcProbeCb, OcProbeTb, OcProbeBr, OcProbeBlr, OcProbeRet, OcProbeAdr, OcProbeAdrp };
 typedef struct {
     unsigned kind, rd, rn, shift, width, sign, extend, condition, bit;
     int immediate;

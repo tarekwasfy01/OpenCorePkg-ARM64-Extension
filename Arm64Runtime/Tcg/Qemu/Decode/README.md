@@ -30,8 +30,10 @@ python3 Arm64Runtime/Tcg/Qemu/Decode/VerifyGenerated.py
 ```
 
 The OVMF test in `Arm64Runtime/Tcg/Tests/run-efi.sh` exercises selected
-decoding paths. Its captured-code execution test is independent of this
-decoder. Neither test runs a dynamic translator in firmware.
+decoding paths. The separate `../Port/RunEfiProbe.py` test feeds a small
+subset of decoded instructions to QEMU TCG IR generation and executes
+the generated x64 blocks in EFI. This is a bounded test translator,
+not the full QEMU ARM system translator.
 
 QEMU documents the pattern matching and callback model in its
 [decodetree specification](https://www.qemu.org/docs/master/devel/decodetree.html).

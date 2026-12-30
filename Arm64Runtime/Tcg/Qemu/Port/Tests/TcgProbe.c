@@ -98,6 +98,18 @@ int OcTcgProbePrepare(void *buffer, size_t size, const unsigned *words,
             continue;
         }
         if (OcProbeIsBranch(d.kind)) continue;
+        if (d.kind == OcProbeAdr || d.kind == OcProbeAdrp) {
+            tcg_gen_ld_i64(value, tcg_env, 32 * sizeof(uint64_t));
+            tcg_gen_addi_i64(value, value, i * 4);
+            if (d.kind == OcProbeAdrp) {
+                tcg_gen_andi_i64(value, value, ~(uint64_t)0xfff);
+                tcg_gen_addi_i64(value, value, (int64_t)d.immediate * 4096);
+            } else {
+                tcg_gen_addi_i64(value, value, (int64_t)d.immediate);
+            }
+            if (d.rd != 31) tcg_gen_st_i64(value, tcg_env, d.rd * sizeof(uint64_t));
+            continue;
+        }
         if (d.kind == OcProbeMovz) {
             tcg_gen_movi_i64(value, (uint64_t)(unsigned)d.immediate << d.shift);
         } else if (d.kind == OcProbeMovk) {

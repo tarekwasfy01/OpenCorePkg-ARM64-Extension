@@ -9,7 +9,7 @@
 typedef enum {
   OcA64Add, OcA64Adds, OcA64Sub, OcA64Subs, OcA64Movz, OcA64Movk,
   OcA64B, OcA64BCond, OcA64Ldr, OcA64Str, OcA64Bl, OcA64Br,
-  OcA64Blr, OcA64Ret, OcA64Nop, OcA64Cb, OcA64Tb
+  OcA64Blr, OcA64Ret, OcA64Nop, OcA64Cb, OcA64Tb, OcA64Adr, OcA64Adrp
 } OC_A64_KIND;
 
 STATIC

@@ -10,6 +10,13 @@ int OcProbeDecode(unsigned word, OcProbeInstruction *out) {
     OC_A64_DECODED d;
     if (!out || EFI_ERROR(OcA64Decode(word, &d))) return -1;
     if (d.Kind == OcA64Nop) { out->kind = OcProbeNop; return 0; }
+    if (d.Kind == OcA64Adr || d.Kind == OcA64Adrp) {
+        if (d.Rd < 0 || d.Rd > 31) return -1;
+        out->kind = d.Kind == OcA64Adr ? OcProbeAdr : OcProbeAdrp;
+        out->rd = d.Rd;
+        out->immediate = d.Immediate;
+        return 0;
+    }
     if (d.Kind == OcA64B || d.Kind == OcA64Bl) {
         out->kind = d.Kind == OcA64B ? OcProbeB : OcProbeBl;
         out->immediate = d.Immediate;

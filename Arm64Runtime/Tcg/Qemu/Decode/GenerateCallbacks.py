@@ -6,7 +6,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SUPPORTED = {
-    "ADD_i", "ADDS_i", "SUB_i", "SUBS_i", "MOVZ", "MOVK",
+    "ADR", "ADRP", "ADD_i", "ADDS_i", "SUB_i", "SUBS_i", "MOVZ", "MOVK",
     "B", "BL", "BR", "BLR", "RET", "NOP", "B_cond", "CBZ", "TBZ", "LDR_i", "STR_i",
 }
 

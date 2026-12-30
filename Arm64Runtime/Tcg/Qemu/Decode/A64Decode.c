@@ -65,6 +65,15 @@ static inline int uimm_scaled(DisasContext *s, int x)
 #include "decode-a64.c.inc"
 #include "unsupported.c.inc"
 
+// The decoder returns a signed 21-bit immediate before the ADRP scale.
+#define PCREL_CALLBACK(Name, KindValue) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    ctx->Result.Kind = KindValue; ctx->Result.Rd = a->rd; \
+    ctx->Result.Immediate = a->imm; return true; \
+  }
+PCREL_CALLBACK(ADR, OcA64Adr)
+PCREL_CALLBACK(ADRP, OcA64Adrp)
+
 #define ARITH_CALLBACK(Name, KindValue) \
   static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
     ctx->Result.Kind = KindValue; ctx->Result.Rd = a->rd; \

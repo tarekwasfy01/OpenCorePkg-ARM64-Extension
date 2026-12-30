@@ -230,7 +230,7 @@ EfiMain (
   PeIndex = BranchIndex + 16 + ARRAY_SIZE (OtherBranches);
   if (OcTcgProbePrepare ((VOID *)(UINTN)Code.Base, Bytes,
                          (const unsigned *)((UINT8 *)GuestImage + Image.entry_rva),
-                         5, (unsigned)PeIndex) <= 0)
+                         9, (unsigned)PeIndex) <= 0)
   {
     goto Failed;
   }
@@ -372,7 +372,11 @@ EfiMain (
   if ((OcTcgProbeExecute (&MemoryState, (unsigned)PeIndex) != 0) ||
       (MemoryState.fault != 0) || (MemoryState.pc != 0x1234) ||
       (MemoryState.x[1] != 42) || (MemoryState.x[2] != 42) ||
-      (MemoryState.x[3] != 43) || (Ram[8] != 42))
+      (MemoryState.x[3] != 43) || (Ram[8] != 42) ||
+      (MemoryState.x[4] != GuestBase + Image.entry_rva + 16) ||
+      (MemoryState.x[5] != ((GuestBase + Image.entry_rva + 20) & ~(UINT64)0xFFF)) ||
+      (MemoryState.x[6] != GuestBase + Image.entry_rva + 20) ||
+      (MemoryState.x[7] != (((GuestBase + Image.entry_rva + 28) & ~(UINT64)0xFFF) - 4096)))
   {
     goto Failed;
   }
