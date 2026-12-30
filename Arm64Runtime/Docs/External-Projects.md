@@ -49,8 +49,12 @@ or provide Recovery installation. Host requirements include x86-64 Linux,
 QEMU TCG, a working Vulkan driver, and usable `/dev/udmabuf`; reims-vgpu maps
 shared guest RAM through udmabuf for its graphics device. The experiment's
 README reports 7.3 GiB in its build work tree, plus 2.7 GiB for its Rust
-toolchains and Cargo cache. That build was not run here: the current workspace
-does not have the required free disk space or Linux/Vulkan/udmabuf environment.
+toolchains and Cargo cache. That build was not run here: the current host is
+macOS 25.6 on x86-64, the installed QEMU 11.2.0 binary has TCG but does not
+register a `vmapple` machine, and the workspace has no `disk.img`, `aux.img`,
+trimmed aux image, or `AVPBooter.vmapple2.bin`. Internal free space was about
+2.3 GiB during the check, below the README's reported 10 GiB build requirement.
+The required Linux/Vulkan/udmabuf environment is also absent.
 
 ### QEMU changes recorded by the experiment
 
