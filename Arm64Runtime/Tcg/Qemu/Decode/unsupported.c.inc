@@ -5,18 +5,6 @@ static bool trans_ADDG_i(DisasContext *ctx, arg_ADDG_i *a) {
 static bool trans_SUBG_i(DisasContext *ctx, arg_SUBG_i *a) {
   (void)ctx; (void)a; return false;
 }
-static bool trans_AND_i(DisasContext *ctx, arg_AND_i *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_ORR_i(DisasContext *ctx, arg_ORR_i *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_EOR_i(DisasContext *ctx, arg_EOR_i *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_ANDS_i(DisasContext *ctx, arg_ANDS_i *a) {
-  (void)ctx; (void)a; return false;
-}
 static bool trans_MOVN(DisasContext *ctx, arg_MOVN *a) {
   (void)ctx; (void)a; return false;
 }
@@ -524,9 +512,7 @@ static bool trans_SETF16(DisasContext *ctx, arg_SETF16 *a) {
 static bool trans_CCMP(DisasContext *ctx, arg_CCMP *a) {
   (void)ctx; (void)a; return false;
 }
-static bool trans_CSEL(DisasContext *ctx, arg_CSEL *a) {
-  (void)ctx; (void)a; return false;
-}
+
 static bool trans_MADD_w(DisasContext *ctx, arg_MADD_w *a) {
   (void)ctx; (void)a; return false;
 }

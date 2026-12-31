@@ -701,7 +701,7 @@ Arm64TcgRuntimeRunBlock (
          (Decoded.Kind != OcA64Adr) && (Decoded.Kind != OcA64Adrp) &&
          (Decoded.Kind != OcA64AddReg) && (Decoded.Kind != OcA64AddsReg) &&
          (Decoded.Kind != OcA64SubReg) && (Decoded.Kind != OcA64SubsReg) &&
-         (Decoded.Kind != OcA64Logic) && (Decoded.Kind != OcA64Bitfield) &&
+         (Decoded.Kind != OcA64Csel) && (Decoded.Kind != OcA64Logic) && (Decoded.Kind != OcA64Bitfield) &&
 #endif
          !OcA64IsBranch (Decoded.Kind)) ||
         ((Decoded.Kind == OcA64BCond) && (Decoded.BranchConsistent != 0)) ||

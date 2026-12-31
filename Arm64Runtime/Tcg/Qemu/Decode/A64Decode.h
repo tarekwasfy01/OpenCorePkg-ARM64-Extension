@@ -10,7 +10,7 @@ typedef enum {
   OcA64Add, OcA64Adds, OcA64Sub, OcA64Subs, OcA64Movz, OcA64Movk,
   OcA64B, OcA64BCond, OcA64Ldr, OcA64Str, OcA64Bl, OcA64Br,
   OcA64Blr, OcA64Ret, OcA64Nop, OcA64Cb, OcA64Tb, OcA64Adr, OcA64Adrp,
-  OcA64AddReg, OcA64AddsReg, OcA64SubReg, OcA64SubsReg, OcA64Ldp, OcA64Stp, OcA64Logic, OcA64Bitfield
+  OcA64AddReg, OcA64AddsReg, OcA64SubReg, OcA64SubsReg, OcA64Ldp, OcA64Stp, OcA64Logic, OcA64Bitfield, OcA64Csel
 } OC_A64_KIND;
 
 STATIC
@@ -44,6 +44,8 @@ typedef struct {
   INT32        Rm, ShiftType, ShiftAmount;
   INT32        Rt2, PairDelta, LogicOp, Invert;
   INT32        RegOffset, OffsetOption, OffsetShift;
+  INT32        LogicImmediate;
+  UINT64       Mask;
 } OC_A64_DECODED;
 
 /**

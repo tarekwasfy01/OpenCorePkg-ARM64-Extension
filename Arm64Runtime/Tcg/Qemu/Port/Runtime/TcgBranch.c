@@ -17,7 +17,7 @@ static void Flag(TCGv_i64 dst, unsigned bit)
 }
 
 /* Produce the architectural condition as a 0/1 value. */
-static void Condition(TCGv_i64 result, TCGv_i64 tmp, unsigned cond)
+void OcTcgCondition(TCGv_i64 result, TCGv_i64 tmp, unsigned cond)
 {
     switch (cond >> 1) {
     case 0: Flag(result, 30); break;
@@ -61,7 +61,7 @@ void OcTcgEmitBranch(const OcProbeInstruction *d, unsigned count)
         tcg_gen_ld_i64(pc, tcg_env, 32 * 8);
         if (conditional) {
             if (d->kind == OcProbeBCond) {
-                Condition(test, tmp, d->condition);
+                OcTcgCondition(test, tmp, d->condition);
             } else {
                 if (d->rn == 31) tcg_gen_movi_i64(test, 0);
                 else tcg_gen_ld_i64(test, tcg_env, d->rn * 8);

@@ -97,6 +97,43 @@ ARITH_CALLBACK(SUBS_i, OcA64Subs)
 BITFIELD_CALLBACK(UBFM, 0)
 BITFIELD_CALLBACK(SBFM, 1)
 BITFIELD_CALLBACK(BFM, 2)
+static bool trans_CSEL(DisasContext *ctx, arg_CSEL *a) {
+  ctx->Result.Kind = OcA64Csel;
+  ctx->Result.Rd = a->rd; ctx->Result.Rn = a->rn; ctx->Result.Rm = a->rm;
+  ctx->Result.Width = a->sf ? 64 : 32;
+  ctx->Result.Auxiliary = a->cond;
+  ctx->Result.Invert = a->else_inv; ctx->Result.Bit = a->else_inc;
+  return true;
+}
+/* Decode the repeated rotated bit pattern of a logical immediate. */
+static bool LogicMask (int dbm, int width, UINT64 *mask) {
+  unsigned n = (dbm >> 12) & 1, r = (dbm >> 6) & 63, s = dbm & 63;
+  unsigned pattern = (n << 6) | ((~s) & 63), len = 0;
+  if (!pattern || (width == 32 && n)) return false;
+  while ((pattern >> (len + 1)) != 0) ++len;
+  if (len < 1) return false;
+  unsigned size = 1U << len, levels = size - 1;
+  s &= levels; r &= levels;
+  if (s == levels) return false;
+  UINT64 element = (1ULL << (s + 1)) - 1;
+  UINT64 full = size == 64 ? ~0ULL : (1ULL << size) - 1;
+  if (r) element = ((element >> r) | (element << (size - r))) & full;
+  *mask = 0;
+  for (unsigned i = 0; i < (unsigned)width; i += size) *mask |= element << i;
+  return true;
+}
+#define LOG_IMM(Name, Op) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    int width = a->sf ? 64 : 32; \
+    if (!LogicMask(a->dbm, width, &ctx->Result.Mask)) return false; \
+    ctx->Result.Kind = OcA64Logic; ctx->Result.LogicOp = Op; \
+    ctx->Result.Rd = a->rd; ctx->Result.Rn = a->rn; ctx->Result.Width = width; \
+    ctx->Result.LogicImmediate = 1; return true; \
+  }
+LOG_IMM(AND_i, 0)
+LOG_IMM(ORR_i, 1)
+LOG_IMM(EOR_i, 2)
+LOG_IMM(ANDS_i, 3)
 /* Logical shifted register, including the inverted second operand. */
 #define LOGIC_CALLBACK(Name, Operation) \
   static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \

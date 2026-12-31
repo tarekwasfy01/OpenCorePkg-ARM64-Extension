@@ -64,6 +64,12 @@ int OcProbeDecode(unsigned word, OcProbeInstruction *out) {
         out->writeback = d.Writeback; out->delta = d.Immediate;
         return 0;
     }
+    if (d.Kind == OcA64Csel) {
+        out->kind = OcProbeCsel; out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
+        out->width = d.Width; out->condition = d.Auxiliary;
+        out->invert = d.Invert; out->delta = d.Bit;
+        return 0;
+    }
     if (d.Kind == OcA64Bitfield) {
         out->kind = OcProbeBitfield; out->rd = d.Rd; out->rn = d.Rn;
         out->width = d.Width; out->shift = d.ShiftAmount;
@@ -74,6 +80,7 @@ int OcProbeDecode(unsigned word, OcProbeInstruction *out) {
         out->kind = OcProbeLogic; out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
         out->width = d.Width; out->shift_type = d.ShiftType; out->shift = d.ShiftAmount;
         out->logic_op = d.LogicOp; out->invert = d.Invert;
+        out->logic_immediate = d.LogicImmediate; out->mask = d.Mask;
         return 0;
     }
     if (d.Kind == OcA64AddReg || d.Kind == OcA64AddsReg ||

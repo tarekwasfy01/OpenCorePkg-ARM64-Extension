@@ -162,10 +162,27 @@ int OcTcgProbePrepare(void *buffer, size_t size, const unsigned *words,
             if (d.rd != 31) tcg_gen_st_i64(value, tcg_env, d.rd*8);
             continue;
         }
-        if (d.kind == OcProbeLogic) {
+        if (d.kind == OcProbeCsel) {
+            TCGv_i64 test = tcg_temp_new_i64(), tmp = tcg_temp_new_i64();
             if (d.rn == 31) tcg_gen_movi_i64(original, 0);
             else tcg_gen_ld_i64(original, tcg_env, d.rn*8);
             if (d.rm == 31) tcg_gen_movi_i64(operand, 0);
+            else tcg_gen_ld_i64(operand, tcg_env, d.rm*8);
+            if (d.invert) tcg_gen_not_i64(operand, operand);
+            if (d.delta) tcg_gen_addi_i64(operand, operand, 1);
+            OcTcgCondition(test, tmp, d.condition);
+            tcg_gen_movi_i64(tmp, 0);
+            tcg_gen_movcond_i64(TCG_COND_NE, value, test, tmp, original, operand);
+            if (d.width == 32) tcg_gen_ext32u_i64(value, value);
+            if (d.rd != 31) tcg_gen_st_i64(value, tcg_env, d.rd*8);
+            tcg_temp_free_i64(tmp); tcg_temp_free_i64(test);
+            continue;
+        }
+        if (d.kind == OcProbeLogic) {
+            if (d.rn == 31) tcg_gen_movi_i64(original, 0);
+            else tcg_gen_ld_i64(original, tcg_env, d.rn*8);
+            if (d.logic_immediate) tcg_gen_movi_i64(operand, d.mask);
+            else if (d.rm == 31) tcg_gen_movi_i64(operand, 0);
             else tcg_gen_ld_i64(operand, tcg_env, d.rm*8);
             if (d.width == 32) {
                 tcg_gen_ext32u_i64(original, original);
@@ -204,7 +221,8 @@ int OcTcgProbePrepare(void *buffer, size_t size, const unsigned *words,
                 tcg_gen_st_i64(flags, tcg_env, 33*8);
                 tcg_temp_free_i64(tmp); tcg_temp_free_i64(flags);
             }
-            if (d.rd != 31) tcg_gen_st_i64(value, tcg_env, d.rd*8);
+            if (d.rd != 31 || (d.logic_immediate && d.logic_op != 3))
+                tcg_gen_st_i64(value, tcg_env, d.rd*8);
             continue;
         }
         if (d.kind == OcProbeMovz) {

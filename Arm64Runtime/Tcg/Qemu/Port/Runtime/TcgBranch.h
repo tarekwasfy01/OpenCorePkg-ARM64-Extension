@@ -6,4 +6,5 @@
 #define OC_TCG_BRANCH_H
 #include "ProbeDecode.h"
 void OcTcgEmitBranch(const OcProbeInstruction *instruction, unsigned count);
+void OcTcgCondition(TCGv_i64 result, TCGv_i64 tmp, unsigned cond);
 #endif
