@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "Console.h"
+#include "Bytes.h"
 
 static int Span(size_t size, uint64_t start, size_t length)
 {
@@ -12,20 +13,6 @@ static int Span(size_t size, uint64_t start, size_t length)
 static int Overlap(uint64_t a, size_t alen, uint64_t b, size_t blen)
 {
     return a < b + blen && b < a + alen;
-}
-static void Put(uint8_t *p, uint64_t v, unsigned bytes)
-{
-    for (unsigned i = 0; i < bytes; ++i) p[i] = (uint8_t)(v >> (8*i));
-}
-static uint32_t Crc(const uint8_t *p, size_t size)
-{
-    uint32_t crc = UINT32_MAX;
-    for (size_t i = 0; i < size; ++i) {
-        crc ^= p[i];
-        for (unsigned j = 0; j < 8; ++j)
-            crc = (crc >> 1) ^ ((crc & 1) ? UINT32_C(0xedb88320) : 0);
-    }
-    return ~crc;
 }
 int OcEfiConsoleInit(OcEfiConsole *c, void *ram, size_t size,
                      uint64_t st, uint64_t out, uint64_t stub)
@@ -39,14 +26,14 @@ int OcEfiConsoleInit(OcEfiConsole *c, void *ram, size_t size,
     uint8_t *p = ram, *table = p + st, *proto = p + out, *code = p + stub;
     for (unsigned i = 0; i < OC_EFI_SYSTEM_TABLE_SIZE; ++i) table[i] = 0;
     for (unsigned i = 0; i < OC_EFI_TEXT_OUTPUT_SIZE; ++i) proto[i] = 0;
-    Put(table, UINT64_C(0x5453595320494249), 8); /* EFI_SYSTEM_TABLE_SIGNATURE */
-    Put(table + 8, 0x0002001f, 4); /* UEFI 2.31 */
-    Put(table + 12, OC_EFI_SYSTEM_TABLE_SIZE, 4);
-    Put(table + 64, out, 8); /* ConOut */
-    Put(table + 16, Crc(table, OC_EFI_SYSTEM_TABLE_SIZE), 4);
-    Put(proto + 8, stub, 8); /* OutputString */
-    Put(code, UINT32_C(0xd4000002) | ((uint32_t)OC_EFI_CONSOLE_HVC << 5), 4);
-    Put(code + 4, UINT32_C(0xd65f03c0), 4); /* RET */
+    EfiPut(table, UINT64_C(0x5453595320494249), 8); /* EFI_SYSTEM_TABLE_SIGNATURE */
+    EfiPut(table + 8, 0x0002001f, 4); /* UEFI 2.31 */
+    EfiPut(table + 12, OC_EFI_SYSTEM_TABLE_SIZE, 4);
+    EfiPut(table + 64, out, 8); /* ConOut */
+    EfiUpdateTableCrc(table, OC_EFI_SYSTEM_TABLE_SIZE);
+    EfiPut(proto + 8, stub, 8); /* OutputString */
+    EfiPut(code, UINT32_C(0xd4000002) | ((uint32_t)OC_EFI_CONSOLE_HVC << 5), 4);
+    EfiPut(code + 4, UINT32_C(0xd65f03c0), 4); /* RET */
     c->ram = p; c->size = size;
     c->system_table = st; c->text_output = out; c->trampoline = stub;
     return 1;

@@ -26,6 +26,9 @@
   ../Platform/Mmio/VmappleDoorbell.c
   ../Platform/Gic/GicV3.c
   ../Platform/Vmapple/Smccc.c
+  ../Efi/Console.c
+  ../Efi/Memory.c
+  ../Efi/BootServices.c
   BlockIndex.c
   Qemu/Decode/A64Decode.c
   Qemu/Port/Runtime/ProbeDecode.c

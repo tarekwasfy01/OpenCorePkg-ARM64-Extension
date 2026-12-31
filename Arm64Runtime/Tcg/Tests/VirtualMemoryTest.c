@@ -6,6 +6,7 @@
 #include "../../Bridge/Arm64HostBridge.h"
 #include "../../Platform/Mmio/VmappleDoorbell.h"
 #include "../../Efi/Console.h"
+#include "../../Efi/BootServices.h"
 
 STATIC int
 CountDoorbell (void *Context, uint64_t Offset, unsigned Size, int Write, uint64_t *Value)
@@ -14,6 +15,11 @@ CountDoorbell (void *Context, uint64_t Offset, unsigned Size, int Write, uint64_
   ++*Count;
   return OcVmappleDoorbell (NULL, Offset, Size, Write, Value);
 }
+
+STATIC_ASSERT (sizeof (EFI_BOOT_SERVICES) == OC_EFI_BOOT_TABLE_SIZE, "Boot services layout");
+STATIC_ASSERT (OFFSET_OF (EFI_BOOT_SERVICES, GetMemoryMap) == 56, "GetMemoryMap offset");
+STATIC_ASSERT (OFFSET_OF (EFI_BOOT_SERVICES, ExitBootServices) == 232, "ExitBootServices offset");
+STATIC_ASSERT (OFFSET_OF (EFI_SYSTEM_TABLE, BootServices) == 96, "System table layout");
 
 UINTN mConsoleTestStage;
 
@@ -352,6 +358,36 @@ Arm64TcgTestVirtualMemory (
   mConsoleTestStage = 10;
   RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
   if (EFI_ERROR (RunStatus) || Cpu.Pc != 0x3414) goto Finish;
+  // Follow the system table to GetMemoryMap and dispatch from an actual HVC.
+  STATIC OcEfiMemory GuestMemory;
+  OcEfiBoot Boot;
+  if (!OcEfiMemoryInit (&GuestMemory, 0x4000, 1) ||
+      !OcEfiBootInit (&Boot, &Console, &GuestMemory, 0x3600, 0x3800, 1)) goto Finish;
+  CONST UINT32 MapProgram[] = {
+    0xf9403028, // LDR X8, [X1, #96] (SystemTable->BootServices)
+    0xf9401d08, // LDR X8, [X8, #56] (GetMemoryMap)
+    0xd63f0100, // BLR X8
+    0xd503201f  // NOP
+  };
+  Services->CopyMem (RamBytes + 0x3400, (VOID *)MapProgram, sizeof (MapProgram));
+  Services->SetMem (RamBytes + 0x3900, 0x40, 0);
+  Cpu.Pc = 0x3400;
+  Cpu.X[0] = 0x3900;
+  Cpu.X[1] = Console.system_table;
+  Cpu.X[2] = 0x3910;
+  Cpu.X[3] = 0x3920;
+  Cpu.X[4] = 0x3930;
+  for (UINTN Index = 0; Index < 3; ++Index) {
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+  }
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitHvc ||
+      !OcEfiBootDispatch (&Boot, Cpu.Pc, Exit.Esr, Cpu.X) ||
+      Cpu.X[0] != OC_EFI_BUFFER_TOO_SMALL ||
+      *(UINT64 *)(RamBytes + 0x3900) != OC_EFI_DESCRIPTOR_SIZE) goto Finish;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Cpu.Pc != 0x340c) goto Finish;
   Status = EFI_SUCCESS;
 Finish:
   if (Runtime != NULL) {

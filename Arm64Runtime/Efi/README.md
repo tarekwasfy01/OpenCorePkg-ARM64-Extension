@@ -23,3 +23,32 @@ cc -std=c11 -Wall -Wextra -Werror Arm64Runtime/Efi/{Console.c,TestConsole.c} -o 
 ```
 
 Run `Arm64Runtime/Tcg/Tests/run-efi.sh` for the OVMF guest execution test.
+
+## Boot memory services
+
+`Memory.c` manages a caller-reserved, page-aligned guest arena with a sorted
+allocation list. It supports AllocateAnyPages, AllocateMaxAddress,
+AllocateAddress, partial page frees, and page-backed pools. The memory map
+reports EFI descriptors for that arena and changes its key on allocation
+changes. ExitBootServices checks the current key and freezes the guest
+allocator. It never exits the host firmware's boot services.
+
+`BootServices.c` creates the 64-bit EFI boot-services table and links it into
+the system table. The supported entries have separate HVC trampolines.
+Other entries return EFI_UNSUPPORTED through a common trampoline. The caller
+must reserve the tables and stubs outside the allocation arena, supply the
+image handle, and dispatch HVC exits. Only the six memory/lifecycle entries
+are implemented. The table contains no working protocol, event, image, or
+runtime services. Guest RAM is flat and the caller must enforce mappings and
+permissions. The map describes only the arena, so this is not yet a complete
+firmware memory map.
+
+Host tests can be run with
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror Arm64Runtime/Efi/{Console.c,Memory.c,BootServices.c,TestBootServices.c} -o /tmp/oc-boot-test
+/tmp/oc-boot-test
+```
+
+The EFI regression checks the table offsets against EDK II headers and
+executes a guest GetMemoryMap call through the table and HVC trampoline.
