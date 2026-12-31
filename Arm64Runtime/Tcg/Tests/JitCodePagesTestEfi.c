@@ -18,6 +18,7 @@ typedef UINT32 (EFIAPI *JIT_PROBE)(VOID);
 
 EFI_BOOT_SERVICES *gBS;
 extern UINTN mRuntimeFailureStage;
+extern UINTN mConsoleTestStage;
 
 EFI_STATUS EFIAPI Arm64TcgTestVirtualMemory (IN EFI_BOOT_SERVICES *Services);
 
@@ -240,7 +241,11 @@ EfiMain (
 #endif
   Status = Arm64TcgTestVirtualMemory (SystemTable->BootServices);
   if (EFI_ERROR (Status)) {
-    SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL EFI virtual memory\r\n");
+    CHAR16 Message[] = L"FAIL EFI virtual memory 0000\r\n";
+    CONST CHAR16 Hex[] = L"0123456789ABCDEF";
+    for (UINTN Index = 0; Index < 4; ++Index)
+      Message[24 + Index] = Hex[(mConsoleTestStage >> ((3 - Index) * 4)) & 15];
+    SystemTable->ConOut->OutputString (SystemTable->ConOut, Message);
     return Status;
   }
   SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS EFI virtual memory\r\n");

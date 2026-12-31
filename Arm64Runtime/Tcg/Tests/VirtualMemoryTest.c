@@ -5,6 +5,7 @@
 #include "../GuestVirtualMemory.h"
 #include "../../Bridge/Arm64HostBridge.h"
 #include "../../Platform/Mmio/VmappleDoorbell.h"
+#include "../../Efi/Console.h"
 
 STATIC int
 CountDoorbell (void *Context, uint64_t Offset, unsigned Size, int Write, uint64_t *Value)
@@ -12,6 +13,15 @@ CountDoorbell (void *Context, uint64_t Offset, unsigned Size, int Write, uint64_
   UINTN *Count = Context;
   ++*Count;
   return OcVmappleDoorbell (NULL, Offset, Size, Write, Value);
+}
+
+UINTN mConsoleTestStage;
+
+STATIC VOID
+ConsoleSink (void *Context, const uint16_t *Text, size_t Length)
+{
+  UINTN *Calls = Context;
+  if (Length == 2 && Text[0] == 'O' && Text[1] == 'K') ++*Calls;
 }
 
 EFI_STATUS
@@ -302,6 +312,45 @@ Arm64TcgTestVirtualMemory (
   RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
   if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitHvc ||
       Cpu.X[0] != 0xc1000100) goto Finish;
+  // A guest follows EFI ConOut pointers and calls OutputString via HVC.
+  mConsoleTestStage = 1;
+  OcEfiConsole Console;
+  UINTN ConsoleCalls = 0;
+  UINT8 *RamBytes = (UINT8 *)(UINTN)Ram;
+  CONST UINT32 ConsoleProgram[] = {
+    0xf9402029, // LDR X9, [X1, #64] (SystemTable->ConOut)
+    0xf9400528, // LDR X8, [X9, #8] (OutputString)
+    0x91000120, // ADD X0, X9, #0 (This)
+    0x91100021, // ADD X1, X1, #1024 (string)
+    0xd63f0100, // BLR X8
+    0xd503201f  // NOP
+  };
+  if (!OcEfiConsoleInit (&Console, RamBytes, 5 * EFI_PAGE_SIZE, 0x3100, 0x3200, 0x3300))
+    goto Finish;
+  Services->CopyMem (RamBytes + 0x3400, (VOID *)ConsoleProgram, sizeof (ConsoleProgram));
+  ((UINT16 *)(RamBytes + 0x3500))[0] = 'O';
+  ((UINT16 *)(RamBytes + 0x3500))[1] = 'K';
+  ((UINT16 *)(RamBytes + 0x3500))[2] = 0;
+  Cpu.Pc = 0x3400;
+  Cpu.Pstate = 5;
+  Cpu.X[1] = Console.system_table;
+  for (UINTN Index = 0; Index < 5; ++Index) {
+    mConsoleTestStage = 2 + Index;
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+  }
+  mConsoleTestStage = 7;
+  if (Cpu.Pc != Console.trampoline) goto Finish;
+  mConsoleTestStage = 8;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitHvc ||
+      (Exit.Esr & 0xffff) != OC_EFI_CONSOLE_HVC) goto Finish;
+  mConsoleTestStage = 9;
+  Cpu.X[0] = OcEfiConsoleOutput (&Console, Cpu.X[0], Cpu.X[1], ConsoleSink, &ConsoleCalls);
+  if (Cpu.X[0] != 0 || ConsoleCalls != 1) goto Finish;
+  mConsoleTestStage = 10;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Cpu.Pc != 0x3414) goto Finish;
   Status = EFI_SUCCESS;
 Finish:
   if (Runtime != NULL) {
