@@ -916,6 +916,9 @@
   ##  @libraryclass
   OcArm64HostBridgeLib|Arm64Runtime/Bridge/Arm64HostBridge.h
 
+  ## @libraryclass
+  OcArm64QemuTcgLib|Arm64Runtime/Tcg/Qemu/Port/RuntimeTcg.h
+
   ##  @libraryclass
   OcArm64X64JitCodePagesLib|Arm64Runtime/Tcg/X64JitCodePages.h
 

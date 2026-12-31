@@ -14,10 +14,13 @@ trap 'if [ -n "$qemu_pid" ]; then kill "$qemu_pid" 2>/dev/null || true; wait "$q
 
 mkdir -p "$tmp_root/esp/EFI/BOOT"
 set --
+if [ -n "${OC_QEMU_TCG_LIBRARY:-}" ]; then
+  set -- -DOC_ARM64_QEMU_TCG
+fi
 if [ -n "${TCG_CAPTURE_LOG:-}" ]; then
   python3 "$repo_root/Arm64Runtime/Tcg/Tests/CaptureTcgBlock.py" "$TCG_CAPTURE_LOG" \
     > "$tmp_root/CapturedTcgBlock.h"
-  set -- -DARM64_TCG_CAPTURE_TEST -I"$tmp_root"
+  set -- "$@" -DARM64_TCG_CAPTURE_TEST -I"$tmp_root"
 fi
 for source in \
   "$repo_root/Arm64Runtime/Tcg/X64JitCodePages.c" \
@@ -32,6 +35,7 @@ for source in \
   "$repo_root/Arm64Runtime/Tcg/Qemu/CpuInfo.c" \
   "$repo_root/Arm64Runtime/Tcg/Qemu/Decode/A64Decode.c" \
   "$repo_root/Arm64Runtime/Tcg/Qemu/Emitter/ScalarEmitter.c" \
+  "$repo_root/Arm64Runtime/Tcg/Qemu/Port/Runtime/ProbeDecode.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/AbiCompileTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/BlockIndexTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/A64DecodeTest.c" \
@@ -45,14 +49,25 @@ for source in \
     -I"$include_root" -I"$include_root/X64" "$@" -c "$source" -o "$object"
 done
 
+set -- "$tmp_root/RuntimeBackend.obj" "$tmp_root/CpuInfo.obj"
+if [ -n "${OC_QEMU_TCG_LIBRARY:-}" ]; then
+  set -- "$tmp_root/RuntimeBackend.obj" "$OC_QEMU_TCG_LIBRARY"
+fi
+if [ -n "${OC_QEMU_RUNTIME_LIBRARY:-}" ]; then
+  if [ -z "${OC_QEMU_TCG_LIBRARY:-}" ]; then
+    echo "OC_QEMU_RUNTIME_LIBRARY requires OC_QEMU_TCG_LIBRARY" >&2
+    exit 1
+  fi
+  set -- "$OC_QEMU_RUNTIME_LIBRARY" "$OC_QEMU_TCG_LIBRARY"
+fi
 "$zig" lld-link /subsystem:efi_application /entry:EfiMain /nodefaultlib \
   /machine:x64 /dynamicbase \
   /out:"$tmp_root/esp/EFI/BOOT/BOOTX64.EFI" \
-  "$tmp_root/X64JitCodePages.obj" "$tmp_root/RuntimeConfig.obj" "$tmp_root/RuntimeBackend.obj" \
-  "$tmp_root/GuestMemory.obj" "$tmp_root/GuestVirtualMemory.obj" "$tmp_root/Stage1.obj" "$tmp_root/El1.obj" "$tmp_root/Arm64HostBridge.obj" "$tmp_root/BlockIndex.obj" "$tmp_root/CpuInfo.obj" \
+  "$tmp_root/X64JitCodePages.obj" "$tmp_root/RuntimeConfig.obj" \
+  "$tmp_root/GuestMemory.obj" "$tmp_root/GuestVirtualMemory.obj" "$tmp_root/Stage1.obj" "$tmp_root/El1.obj" "$tmp_root/Arm64HostBridge.obj" "$tmp_root/BlockIndex.obj" \
   "$tmp_root/BlockIndexTest.obj" \
   "$tmp_root/A64Decode.obj" "$tmp_root/A64DecodeTest.obj" \
-  "$tmp_root/ScalarEmitter.obj" "$tmp_root/ScalarEmitterTest.obj" \
+  "$tmp_root/ScalarEmitter.obj" "$tmp_root/ScalarEmitterTest.obj" "$tmp_root/ProbeDecode.obj" "$@" \
   "$tmp_root/RuntimeExecutionTest.obj" "$tmp_root/VirtualMemoryTest.obj" \
   "$tmp_root/AbiCompileTest.obj" \
   "$tmp_root/JitCodePagesTestEfi.obj"

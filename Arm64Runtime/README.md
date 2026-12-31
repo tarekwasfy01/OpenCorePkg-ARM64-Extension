@@ -7,47 +7,27 @@ TCG adaptation, and HackintARM platform integration are not implemented yet.
 
 ## Current status
 
-- The normal OpenCore picker can discover an ARM64 EFI file when the test
-  provider is present and firmware policy permits it.
-- The provider currently verifies and stages the image, then executes a tiny
-  native x86-64 code-page probe. It does **not** execute ARM64 guest code.
-- Native x86-64 TCG was selected for the future in-process backend. No QEMU
-  TCG code has been ported into the EFI process yet.
-- HackintARM's platform devices and boot assumptions have not been integrated
-  into this directory. They must be modeled behind explicit configuration and
-  tested per device.
-- `Bridge/` now contains a validated, versioned guest-to-host device-call ABI
-  plus a host service dispatcher and unit checks. The dispatcher is not called
-  by TCG yet, and no production device adapters or ARM64 guest call site are
-  connected. Service IDs are reservations, not available guest features. Its
-  EFI fixture passes under the local OVMF/QEMU test environment.
-- `Tcg/` now contains an EFI-owned x86-64 JIT page allocator with explicit
-  writable/non-executable and read-only/executable transitions. Its OVMF test
-  executes and modifies a native x86-64 probe. This is a JIT memory primitive,
-  not the QEMU TCG translator or ARM64 instruction execution.
-- [HackintARM porting map](Docs/HackintARM-Porting-Map.md) records which parts
-  are architectural references and which need a new x86-hosted implementation.
-- [External project and plist map](Docs/External-Projects.md) compares
-  HackintARM, ProjectMalum, Stambha, rv8 and ScarletNX, and defines when future
-  machine/device settings are ready to expose.
-- [TCG integration audit](Docs/TCG-Integration-Audit.md) records the QEMU 11.2
-  source closure and the remaining in-process runtime design choices.
-- [Hybrid x86 kext execution](Docs/Hybrid-Kext-Execution.md) explains why a
-  normal Intel kext cannot be switched on inside an ARM64 XNU guest and what
-  narrower host-device bridge could be built instead.
-- `UEFI -> Arm64Runtime -> Mode` is implemented as `Disabled`, `Auto` or
-  `Forced`. The default is `Disabled`; `Forced` still respects firmware policy
-  and Secure Boot.
-- HackintARM device and machine-profile controls are not implemented. There is
-  no hardware-profile option until a provider can actually construct and test
-  those devices.
-- The benchmark harnesses currently use test fixtures and QEMU artifacts from
-  the adjacent local `arm64-extension` checkout. They are research artifacts,
-  not yet self-contained OpenCore tests or CI jobs.
-- [Implementation status and next gates](Docs/Implementation-Status.md) tracks
-  each work front, its current evidence and the next acceptance criterion.
-- [Implementation roadmap](Docs/Implementation-Roadmap.md) sequences the
-  runtime, device, boot, plist, compatibility and benchmark milestones.
+- The OpenCore picker can route ARM64 EFI entries to a registered boot
+  provider. No complete macOS ARM64 boot provider is available yet.
+- `UEFI -> Arm64Runtime -> Mode` supports `Disabled`, `Auto` and
+  `Forced`. The default is disabled and firmware policy remains enforced.
+- The bounded runtime supports selected A64 instructions, stage-1 page
+  tables and restricted EL1 exceptions. An optional CLANGPDB build uses
+  QEMU TCG IR and its x86-64 JIT. OVMF tests execute the EDK-built libraries.
+- The full system CPU, device models, Apple boot chain and post-boot
+  runtime remain incomplete. macOS 27 Recovery and desktop have not booted.
+- [TCG build and runtime tests](Tcg/Qemu/Port/README.md) document the
+  experimental build switch and the remaining limitations.
+- [Stage-1 and exception model](Tcg/Mmu/README.md) describes the supported
+  memory and execution state.
+- [HackintARM porting map](Docs/HackintARM-Porting-Map.md) and
+  [external project map](Docs/External-Projects.md) describe device work.
+- [Hybrid x86 kext execution](Docs/Hybrid-Kext-Execution.md) describes
+  compatibility boundaries. Arbitrary Intel kext execution is unavailable.
+- [Implementation roadmap](Docs/Implementation-Roadmap.md) tracks the
+  remaining boot, device, configuration and benchmark work.
+- [Benchmarks](Benchmarks/README.md) distinguish picker, standalone QEMU
+  and synthetic runtime measurements from macOS boot results.
 
 ## Planned layout
 

@@ -235,6 +235,9 @@ EfiMain (
   }
 
   SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS EFI runtime execution\r\n");
+#ifdef OC_ARM64_QEMU_TCG
+  SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS QEMU TCG runtime backend\r\n");
+#endif
   Status = Arm64TcgTestVirtualMemory (SystemTable->BootServices);
   if (EFI_ERROR (Status)) {
     SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL EFI virtual memory\r\n");
@@ -272,7 +275,11 @@ EfiMain (
   Config.StructureSize = sizeof (Config);
   Config.GuestRam = Buffer;
   Config.GuestRamSize = EFI_PAGE_SIZE;
+#ifdef OC_ARM64_QEMU_TCG
+  Config.CodeCachePageCount = 2;
+#else
   Config.CodeCachePageCount = 1;
+#endif
   if ((Arm64TcgValidateConfig (&Config) != EFI_SUCCESS) ||
       (Arm64TcgValidateConfig (NULL) != EFI_INVALID_PARAMETER)) {
     Status = EFI_INVALID_PARAMETER;

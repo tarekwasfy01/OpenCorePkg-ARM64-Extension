@@ -1,0 +1,27 @@
+{
+  "utc": "2026-12-31T00:10:57.840216+00:00",
+  "host": "macOS-26.7.4-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "qemu": "QEMU emulator version 11.2.0",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "build_seconds": 1.615,
+  "efi_test_seconds": 3.283,
+  "passed": true,
+  "tcg_build": "EDK II library",
+  "blocks_per_trial": 10000,
+  "trials": 5,
+  "tsc_ticks": {
+    "TCG": {
+      "min": 3331511,
+      "median": 3737250,
+      "max": 4138495
+    },
+    "x64 C": {
+      "min": 950053,
+      "median": 953083,
+      "max": 1509513
+    }
+  },
+  "scope": "Synthetic six-instruction fixture under OVMF/QEMU TCG; not macOS",
+  "median_tcg_to_x64_c_ratio": 3.921
+}

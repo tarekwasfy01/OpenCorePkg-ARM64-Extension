@@ -41,7 +41,11 @@ Arm64TcgTestVirtualMemory (
   Memory.StructureSize = sizeof (Memory);
   Memory.GuestRam = (VOID *)(UINTN)Ram;
   Memory.GuestRamSize = 5 * EFI_PAGE_SIZE;
+#ifdef OC_ARM64_QEMU_TCG
+  Memory.CodeCachePageCount = 2;
+#else
   Memory.CodeCachePageCount = 1;
+#endif
   Status = EFI_DEVICE_ERROR;
   if ((Arm64TcgResolveVirtualSpan (&Memory, &Translation, 0x1234, 8, OcS1Read,
                                   &Resolved, &Result) != EFI_SUCCESS) ||

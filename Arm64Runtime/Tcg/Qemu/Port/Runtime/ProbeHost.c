@@ -1,6 +1,6 @@
 /*
  * Single-threaded, bounded host services for the EFI TCG probe.
- * This arena intentionally retains allocations until the test exits.
+ * The bounded arena is reset when the single TCG owner releases it.
  * Unsupported operations trap. Do not use this as a system-mode host.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -12,7 +12,15 @@
 void *oc_probe_code_buffer;
 size_t oc_probe_code_size;
 static unsigned char Arena[4 * 1024 * 1024] __attribute__((aligned(16)));
-static size_t Used;
+/* A bounded, coalescing allocator for the single-vCPU TCG context. */
+typedef struct ArenaBlock {
+    size_t size;
+    struct ArenaBlock *next;
+    size_t free, reserved;
+} ArenaBlock;
+static ArenaBlock *First;
+
+void OcTcgHostReset(void) { First = NULL; }
 
 void *memset(void *p, int c, size_t n) {
     unsigned char *d = p;
@@ -36,21 +44,54 @@ int memcmp(const void *p, const void *q, size_t n) {
     return 0;
 }
 void *g_malloc(size_t n) {
-    if (n > sizeof(Arena) - Used || sizeof(size_t) > sizeof(Arena) - Used - n)
-        __builtin_trap();
-    size_t off = (Used + sizeof(size_t) + 15) & ~(size_t)15;
-    if (off > sizeof(Arena) || n > sizeof(Arena) - off) __builtin_trap();
-    *(size_t *)(Arena + off - sizeof(size_t)) = n;
-    Used = off + n;
-    return Arena + off;
+    if (!n) n = 1;
+    if (n > sizeof(Arena) - sizeof(ArenaBlock) - 15) __builtin_trap();
+    n = (n + 15) & ~(size_t)15;
+    if (!First) {
+        First = (ArenaBlock *)Arena;
+        First->size = sizeof(Arena) - sizeof(*First);
+        First->next = NULL;
+        First->free = 1;
+    }
+    for (ArenaBlock *b = First; b; b = b->next) {
+        if (!b->free || b->size < n) continue;
+        if (b->size - n >= sizeof(*b) + 16) {
+            ArenaBlock *tail = (ArenaBlock *)((unsigned char *)(b + 1) + n);
+            tail->size = b->size - n - sizeof(*b);
+            tail->next = b->next;
+            tail->free = 1;
+            b->next = tail;
+            b->size = n;
+        }
+        b->free = 0;
+        return b + 1;
+    }
+    __builtin_trap();
 }
 void *g_malloc0(size_t n) { void *p = g_malloc(n); return memset(p, 0, n); }
 void *g_realloc(void *p, size_t n) {
     if (!p) return g_malloc(n);
-    size_t old = *(size_t *)((unsigned char *)p - sizeof(size_t));
-    return memcpy(g_malloc(n), p, old < n ? old : n);
+    ArenaBlock *b = (ArenaBlock *)p - 1;
+    if (n <= b->size) return p;
+    void *next = g_malloc(n);
+    memcpy(next, p, b->size);
+    g_free(p);
+    return next;
 }
-void g_free(void *p) { (void)p; }
+void g_free(void *p) {
+    if (!p) return;
+    ArenaBlock *b = (ArenaBlock *)p - 1;
+    if (!First || (unsigned char *)b < Arena ||
+        (unsigned char *)b > Arena + sizeof(Arena) - sizeof(*b) || b->free)
+        __builtin_trap();
+    b->free = 1;
+    for (ArenaBlock *it = First; it && it->next; ) {
+        if (it->free && it->next->free) {
+            it->size += sizeof(*it) + it->next->size;
+            it->next = it->next->next;
+        } else it = it->next;
+    }
+}
 
 struct _GHashTable {
     unsigned (*hash)(const void *);
@@ -132,6 +173,7 @@ UNAVAILABLE(helper_stq_mmu)
 UNAVAILABLE(helper_st16_mmu)
 
 unsigned cpuinfo = CPUINFO_ALWAYS | CPUINFO_SSE2;
+unsigned cpuinfo_init(void) { return cpuinfo; }
 uint16_t bswap16(uint16_t v) { return __builtin_bswap16(v); }
 uint32_t bswap32(uint32_t v) { return __builtin_bswap32(v); }
 uint64_t bswap64(uint64_t v) { return __builtin_bswap64(v); }

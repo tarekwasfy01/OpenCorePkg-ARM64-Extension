@@ -24,14 +24,18 @@ void OcTcgEmitMemory(const OcProbeInstruction *d, unsigned index)
 
     tcg_gen_ld_i64(address, tcg_env, d->rn * 8);
     tcg_gen_addi_i64(address, address, (int64_t)d->immediate);
+    /* A pre-resolved virtual access can supply a span and its guest base. */
+    tcg_gen_ld_i64(limit, tcg_env, STATE_OFFSET(address_bias));
+    tcg_gen_brcond_i64(TCG_COND_LTU, address, limit, fault);
+    tcg_gen_sub_i64(value, address, limit);
     tcg_gen_ld_i64(limit, tcg_env, STATE_OFFSET(ram_size));
     tcg_gen_brcondi_i64(TCG_COND_LTU, limit, bytes, fault);
     tcg_gen_subi_i64(limit, limit, bytes);
-    tcg_gen_brcond_i64(TCG_COND_GTU, address, limit, fault);
+    tcg_gen_brcond_i64(TCG_COND_GTU, value, limit, fault);
     tcg_gen_ld_i64(host, tcg_env, STATE_OFFSET(ram));
     tcg_gen_brcondi_i64(TCG_COND_EQ, host, 0, fault);
-    tcg_gen_add_i64(host, host, address);
-    tcg_gen_brcond_i64(TCG_COND_LTU, host, address, fault);
+    tcg_gen_add_i64(host, host, value);
+    tcg_gen_brcond_i64(TCG_COND_LTU, host, value, fault);
 
     if (d->kind == OcProbeLdr) {
         if (d->sign) {

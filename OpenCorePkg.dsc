@@ -27,6 +27,7 @@
   #
   # Network definition
   #
+  DEFINE ARM64_QEMU_TCG_ENABLE           = FALSE
   DEFINE NETWORK_ENABLE                 = TRUE
   DEFINE NETWORK_SNP_ENABLE             = TRUE
   DEFINE NETWORK_IP4_ENABLE             = TRUE
@@ -92,7 +93,12 @@
   OcBlitLib|OpenCorePkg/Library/OcBlitLib/OcBlitLib.inf
   OcBootManagementLib|OpenCorePkg/Library/OcBootManagementLib/OcBootManagementLib.inf
   OcArm64HostBridgeLib|OpenCorePkg/Arm64Runtime/Bridge/Arm64HostBridgeLib.inf
+!if $(ARM64_QEMU_TCG_ENABLE) == TRUE
+  OcArm64X64JitCodePagesLib|OpenCorePkg/Arm64Runtime/Tcg/Arm64QemuRuntimeLib.inf
+  OcArm64QemuTcgLib|OpenCorePkg/Arm64Runtime/Tcg/Qemu/Port/QemuTcgLib.inf
+!else
   OcArm64X64JitCodePagesLib|OpenCorePkg/Arm64Runtime/Tcg/Arm64X64JitCodePagesLib.inf
+!endif
   OcBootServicesTableLib|OpenCorePkg/Library/OcBootServicesTableLib/OcBootServicesTableLib.inf
   OcCompressionLib|OpenCorePkg/Library/OcCompressionLib/OcCompressionLib.inf
   OcConfigurationLib|OpenCorePkg/Library/OcConfigurationLib/OcConfigurationLib.inf
@@ -265,7 +271,12 @@
   OpenCorePkg/Library/OcBlitLib/OcBlitLib.inf
   OpenCorePkg/Library/OcBootManagementLib/OcBootManagementLib.inf
   OpenCorePkg/Arm64Runtime/Bridge/Arm64HostBridgeLib.inf
+!if $(ARM64_QEMU_TCG_ENABLE) == TRUE
+  OpenCorePkg/Arm64Runtime/Tcg/Qemu/Port/QemuTcgLib.inf
+  OpenCorePkg/Arm64Runtime/Tcg/Arm64QemuRuntimeLib.inf
+!else
   OpenCorePkg/Arm64Runtime/Tcg/Arm64X64JitCodePagesLib.inf
+!endif
   OpenCorePkg/Library/OcBootServicesTableLib/OcBootServicesTableLib.inf
   OpenCorePkg/Library/OcCompressionLib/OcCompressionLib.inf
   OpenCorePkg/Library/OcConfigurationLib/OcConfigurationLib.inf

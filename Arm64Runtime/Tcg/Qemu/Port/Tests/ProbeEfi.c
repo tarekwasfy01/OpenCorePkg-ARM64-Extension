@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "../../../X64JitCodePages.h"
-#include "ProbeState.h"
+#include "../Runtime/ProbeState.h"
 #include "../../../../Loader/Arm64PeImage.h"
 #include "ProbeEntryFixture.h"
 

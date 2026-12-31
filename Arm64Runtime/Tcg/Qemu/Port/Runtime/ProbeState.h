@@ -10,7 +10,7 @@
 typedef struct {
     uint64_t x[31], sp, pc, pstate;
     void *ram;
-    uint64_t ram_size, fault_address, fault;
+    uint64_t ram_size, fault_address, fault, address_bias;
 } OcProbeState;
 
 _Static_assert(offsetof(OcProbeState, pc) == 32 * 8, "PC offset");

@@ -1,0 +1,36 @@
+## @file
+# Experimental single-owner QEMU TCG runtime for CLANGPDB X64.
+# SPDX-License-Identifier: GPL-2.0-or-later
+##
+
+[Defines]
+  INF_VERSION             = 0x0001001B
+  BASE_NAME               = Arm64QemuRuntimeLib
+  FILE_GUID               = 3D239D7D-0C74-40A9-919C-8A254872B266
+  MODULE_TYPE             = BASE
+  VERSION_STRING          = 1.0
+  LIBRARY_CLASS           = OcArm64X64JitCodePagesLib|UEFI_APPLICATION DXE_DRIVER
+  SUPPORTED_ARCHITECTURES = X64
+
+[Sources]
+  X64JitCodePages.c
+  RuntimeConfig.c
+  RuntimeBackend.c
+  GuestMemory.c
+  GuestVirtualMemory.c
+  Mmu/Stage1.c
+  Exceptions/El1.c
+  BlockIndex.c
+  Qemu/Decode/A64Decode.c
+  Qemu/Port/Runtime/ProbeDecode.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  OpenCorePkg/OpenCorePkg.dec
+
+[LibraryClasses]
+  UefiBootServicesTableLib
+  OcArm64QemuTcgLib
+
+[BuildOptions]
+  CLANGPDB:*_*_X64_CC_FLAGS = -DOC_ARM64_QEMU_TCG

@@ -149,3 +149,24 @@ uintptr_t OcTcgProbeExecute(void *state, unsigned index)
     if (!Initialized || index >= 128 || !ProbeTb[index].tc.ptr) __builtin_trap();
     return tcg_qemu_tb_exec((CPUArchState *)state, ProbeTb[index].tc.ptr);
 }
+
+/* Reuse the generated-code area after all previously emitted blocks stop
+ * executing. The prologue remains at the beginning of the same allocation. */
+void OcTcgProbeResetBlocks(void)
+{
+    if (!Initialized) return;
+    memset(ProbeTb, 0, sizeof(ProbeTb));
+    NextOffset = 4096;
+}
+
+/* The caller must own the sole TCG context and have stopped execution. */
+extern void OcTcgHostReset(void);
+void OcTcgProbeRelease(void)
+{
+    Initialized = false;
+    NextOffset = 0;
+    memset(ProbeTb, 0, sizeof(ProbeTb));
+    oc_probe_code_buffer = NULL;
+    oc_probe_code_size = 0;
+    OcTcgHostReset();
+}

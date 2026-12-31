@@ -14,6 +14,11 @@
 #include "X64JitCodePages.h"
 #include "Qemu/Decode/A64Decode.h"
 #include "Qemu/Emitter/ScalarEmitter.h"
+#ifdef OC_ARM64_QEMU_TCG
+#include "Qemu/Port/RuntimeTcg.h"
+#include "Qemu/Port/Runtime/ProbeDecode.h"
+STATIC ARM64_TCG_RUNTIME *mQemuOwner;
+#endif
 
 struct ARM64_TCG_RUNTIME {
   ARM64_TCG_RUNTIME_CONFIG  Config;
@@ -41,6 +46,10 @@ Arm64TcgRuntimeCreate (
   }
 
   *Runtime = NULL;
+#ifdef OC_ARM64_QEMU_TCG
+  if (mQemuOwner != NULL) return EFI_ALREADY_STARTED;
+  if ((Config != NULL) && (Config->CodeCachePageCount < 2)) return EFI_INVALID_PARAMETER;
+#endif
   Status = Arm64TcgValidateConfig (Config);
   if (EFI_ERROR (Status)) {
     return Status;
@@ -67,6 +76,9 @@ Arm64TcgRuntimeCreate (
     return Status;
   }
 
+#ifdef OC_ARM64_QEMU_TCG
+  mQemuOwner = NewRuntime;
+#endif
   *Runtime = NewRuntime;
   return EFI_SUCCESS;
 }
@@ -161,7 +173,12 @@ Arm64TcgRuntimeRunBlock (
   OC_A64_DECODED  Decoded;
   UINTN           Count;
   UINTN           Limit;
+#ifndef OC_ARM64_QEMU_TCG
   UINTN           Written;
+#else
+  OcProbeState    TcgState;
+  OcProbeInstruction Probe;
+#endif
   UINT64          Address;
   UINT64          DataAddress;
   UINT8           *Bytes;
@@ -247,7 +264,12 @@ Arm64TcgRuntimeRunBlock (
       if (Count != 0) {
         break;
       }
-
+#ifdef OC_ARM64_QEMU_TCG
+      if (OcProbeDecode (Instructions[0], &Probe) != 0) {
+        Exit->Reason = Arm64TcgExitUnsupportedInstruction;
+        return EFI_SUCCESS;
+      }
+#endif
       DataAddress = (Decoded.Rn == 31 ? Cpu->Sp : Cpu->X[Decoded.Rn]) +
                     (UINT64)(INT64)Decoded.Immediate;
       Status = ResolveAccess (Runtime, DataAddress, (UINTN)1 << Decoded.Width,
@@ -263,11 +285,24 @@ Arm64TcgRuntimeRunBlock (
       break;
     }
 
+#ifdef OC_ARM64_QEMU_TCG
+    if (!EFI_ERROR (Status) && OcProbeDecode (Instructions[Count], &Probe) != 0) {
+      if (Count == 0) {
+        Exit->Reason = Arm64TcgExitUnsupportedInstruction;
+        return EFI_SUCCESS;
+      }
+      break;
+    }
+#endif
     if (EFI_ERROR (Status) ||
         ((Decoded.Kind != OcA64Add) && (Decoded.Kind != OcA64Sub) &&
          (Decoded.Kind != OcA64Adds) && (Decoded.Kind != OcA64Subs) &&
          (Decoded.Kind != OcA64Movz) && (Decoded.Kind != OcA64Movk) &&
-         (Decoded.Kind != OcA64Nop) && !OcA64IsBranch (Decoded.Kind)) ||
+         (Decoded.Kind != OcA64Nop) &&
+#ifdef OC_ARM64_QEMU_TCG
+         (Decoded.Kind != OcA64Adr) && (Decoded.Kind != OcA64Adrp) &&
+#endif
+         !OcA64IsBranch (Decoded.Kind)) ||
         ((Decoded.Kind == OcA64BCond) && (Decoded.BranchConsistent != 0)) ||
         (((Decoded.Kind == OcA64Movz) || (Decoded.Kind == OcA64Movk)) &&
          ((Decoded.Auxiliary < 0) || (Decoded.Auxiliary > 3) ||
@@ -292,6 +327,14 @@ Arm64TcgRuntimeRunBlock (
     return Status;
   }
 
+#ifdef OC_ARM64_QEMU_TCG
+  OcTcgProbeResetBlocks ();
+  if (OcTcgProbePrepare ((VOID *)(UINTN)Runtime->Code.Base,
+                         Runtime->Code.PageCount << EFI_PAGE_SHIFT,
+                         Instructions, Count, 0) <= 0) {
+    return EFI_OUT_OF_RESOURCES;
+  }
+#else
   if (MemoryBlock) {
     Status = OcQemuEmitMemory (
                Instructions[0], (UINT8 *)(UINTN)Runtime->Code.Base,
@@ -307,17 +350,34 @@ Arm64TcgRuntimeRunBlock (
     return Status;
   }
 
+#endif
   Status = Arm64X64JitCodePagesMakeExecutable (&Runtime->Code);
   if (EFI_ERROR (Status)) {
     return Status;
   }
 
-  // x86 instruction and data caches are coherent. No code is reused across calls.
+  // x86 instruction and data caches are coherent.
+#ifdef OC_ARM64_QEMU_TCG
+  gBS->SetMem (&TcgState, sizeof (TcgState), 0);
+  gBS->CopyMem (&TcgState, Cpu, sizeof (*Cpu));
+  TcgState.ram = MemoryBlock ? DataSpan : Runtime->Config.GuestRam;
+  TcgState.ram_size = MemoryBlock ? (1ULL << Decoded.Width) : Runtime->Config.GuestRamSize;
+  TcgState.address_bias = MemoryBlock ? DataAddress : 0;
+  OcTcgProbeExecute (&TcgState, 0);
+  gBS->CopyMem (Cpu, &TcgState, sizeof (*Cpu));
+  if (TcgState.fault) {
+    Exit->Reason = Arm64TcgExitMemoryFault;
+    Exit->Pc = Cpu->Pc;
+    Exit->Far = TcgState.fault_address;
+    return EFI_SUCCESS;
+  }
+#else
   if (MemoryBlock) {
     ((ARM64_MEMORY_FUNCTION)(UINTN)Runtime->Code.Base) (Cpu, DataSpan);
   } else {
     ((ARM64_STRAIGHT_FUNCTION)(UINTN)Runtime->Code.Base) (Cpu);
   }
+#endif
   Exit->InstructionCount = (UINT32)Count;
   Exit->Pc = Cpu->Pc;
   Exit->Reason = Count == MaxInstructions ? Arm64TcgExitInstructionLimit : Arm64TcgExitBlockComplete;
@@ -340,6 +400,10 @@ Arm64TcgRuntimeDestroy (
     return EFI_SUCCESS;
   }
 
+#ifdef OC_ARM64_QEMU_TCG
+  if (*Runtime != mQemuOwner) return EFI_INVALID_PARAMETER;
+  OcTcgProbeRelease ();
+#endif
   Status = Arm64X64JitCodePagesFree (gBS, &(*Runtime)->Code);
   if (EFI_ERROR (Status)) {
     return Status;
@@ -347,6 +411,9 @@ Arm64TcgRuntimeDestroy (
 
   Status = gBS->FreePool (*Runtime);
   if (!EFI_ERROR (Status)) {
+#ifdef OC_ARM64_QEMU_TCG
+    mQemuOwner = NULL;
+#endif
     *Runtime = NULL;
   }
 

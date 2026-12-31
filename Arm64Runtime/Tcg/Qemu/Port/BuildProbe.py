@@ -11,6 +11,7 @@ parser.add_argument("--clang", default="clang")
 parser.add_argument("--efi", action="store_true")
 parser.add_argument("--edk2", type=Path)
 parser.add_argument("--zig", type=Path)
+parser.add_argument("--tcg-library", type=Path, help="Use the EDK II built QEMU TCG library")
 args = parser.parse_args()
 port = Path(__file__).resolve().parent
 upstream = port.parent / "Upstream"
@@ -38,8 +39,13 @@ sources = [upstream / "tcg" / f"{n}.c" for n in
             "tcg-op-vec", "tcg-op-gvec")]
 sources += [upstream / "util/interval-tree.c"]
 if args.efi:
-    sources += [port / "Tests" / f"{n}.c" for n in
+    sources += [port / "Runtime" / f"{n}.c" for n in
                 ("TcgProbe", "TcgMemory", "TcgBranch", "ProbeHost", "ProbeHelpers")]
+if args.tcg_library and not args.efi:
+    parser.error("--tcg-library requires --efi")
+if args.tcg_library:
+    sources = []
+    objects.append(args.tcg_library)
 for source in sources:
     obj = args.output / f"{source.stem}.obj"
     subprocess.run([args.clang, *gnu, "-c", str(source), "-o", str(obj)], check=True)
@@ -57,7 +63,7 @@ if args.efi:
         ",".join(str(b) for b in fixture.read_bytes()) + "};\n")
     msvc = ["--target=x86_64-pc-windows-msvc", "-fshort-wchar", *common,
             f"-I{args.edk2}", f"-I{args.edk2 / 'X64'}", f"-I{args.output}"]
-    for source in (loader / "Arm64PeImage.c", port / "Tests/ProbeEfi.c", port / "Tests/ProbeDecode.c",
+    for source in (loader / "Arm64PeImage.c", port / "Tests/ProbeEfi.c", port / "Runtime/ProbeDecode.c",
                    tcg / "Qemu/Decode/A64Decode.c", tcg / "X64JitCodePages.c"):
         obj = args.output / f"{source.stem}.obj"
         subprocess.run([args.clang, *msvc, "-c", str(source), "-o", str(obj)], check=True)

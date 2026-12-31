@@ -1,0 +1,37 @@
+## @file
+# QEMU TCG x86-64 backend and bounded A64 lowering.
+# SPDX-License-Identifier: GPL-2.0-or-later
+##
+
+[Defines]
+  INF_VERSION             = 0x0001001B
+  BASE_NAME               = Arm64QemuTcgLib
+  FILE_GUID               = 7E173C2D-70AC-4A94-BE73-AB24E4B29819
+  MODULE_TYPE             = BASE
+  VERSION_STRING          = 1.0
+  LIBRARY_CLASS           = OcArm64QemuTcgLib|UEFI_APPLICATION DXE_DRIVER
+  SUPPORTED_ARCHITECTURES = X64
+
+[Sources]
+  ../Upstream/tcg/tcg.c
+  ../Upstream/tcg/tcg-common.c
+  ../Upstream/tcg/tcg-op.c
+  ../Upstream/tcg/optimize.c
+  ../Upstream/tcg/tcg-op-ldst.c
+  ../Upstream/tcg/tcg-op-vec.c
+  ../Upstream/tcg/tcg-op-gvec.c
+  ../Upstream/util/interval-tree.c
+  Runtime/TcgProbe.c
+  Runtime/TcgMemory.c
+  Runtime/TcgBranch.c
+  Runtime/ProbeHost.c
+  Runtime/ProbeHelpers.c
+  Tests/EdkTrap.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  OpenCorePkg/OpenCorePkg.dec
+
+[BuildOptions]
+  # QEMU expects GNU unsigned enum bitfields. Keep the Windows x64 ABI.
+  CLANGPDB:*_*_X64_CC_FLAGS = --target=x86_64-pc-windows-gnu -mno-ms-bitfields -D__thread= -ftrap-function=OcQemuFatalTrap -ffreestanding -fno-builtin -fno-stack-protector -Wno-error -Wno-initializer-overrides -I$(WORKSPACE)/OpenCorePkg/Arm64Runtime/Tcg/Qemu/Port/Include -I$(WORKSPACE)/OpenCorePkg/Arm64Runtime/Tcg/Qemu/Upstream -I$(WORKSPACE)/OpenCorePkg/Arm64Runtime/Tcg/Qemu/Upstream/include -I$(WORKSPACE)/OpenCorePkg/Arm64Runtime/Tcg/Qemu/Upstream/tcg -I$(WORKSPACE)/OpenCorePkg/Arm64Runtime/Tcg/Qemu/Upstream/tcg/x86_64 -I$(WORKSPACE)/OpenCorePkg/Arm64Runtime/Tcg/Qemu/Upstream/host/include/x86_64 -I$(WORKSPACE)/OpenCorePkg/Arm64Runtime/Tcg/Qemu/Upstream/host/include/generic

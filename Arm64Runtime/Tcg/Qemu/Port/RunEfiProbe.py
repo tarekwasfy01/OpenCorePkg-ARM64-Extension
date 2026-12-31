@@ -19,6 +19,7 @@ parser.add_argument("--edk2", type=Path, default=workspace / "edk2-headers/MdePk
 parser.add_argument("--zig", type=Path, default=workspace / "arm64-extension/tools/zig-x86_64-macos-0.15.2/zig")
 parser.add_argument("--qemu", type=Path, default=workspace / "qemu-build/qemu-system-x86_64")
 parser.add_argument("--firmware", type=Path, default=workspace / "arm64-extension/build/qemu-edk2")
+parser.add_argument("--tcg-library", type=Path)
 parser.add_argument("--report", type=Path)
 parser.add_argument("--metrics", type=Path)
 args = parser.parse_args()
@@ -26,8 +27,11 @@ with tempfile.TemporaryDirectory(prefix="oc-tcg-probe-") as tmp:
     root = Path(tmp)
     build = root / "build"
     build_start = time.monotonic()
-    subprocess.run([sys.executable, str(port / "BuildProbe.py"), "--output", str(build),
-                    "--efi", "--edk2", str(args.edk2), "--zig", str(args.zig)], check=True)
+    build_command = [sys.executable, str(port / "BuildProbe.py"), "--output", str(build),
+                     "--efi", "--edk2", str(args.edk2), "--zig", str(args.zig)]
+    if args.tcg_library:
+        build_command += ["--tcg-library", str(args.tcg_library)]
+    subprocess.run(build_command, check=True)
     build_seconds = time.monotonic() - build_start
     esp = root / "esp/EFI/BOOT"
     esp.mkdir(parents=True)
@@ -80,6 +84,7 @@ with tempfile.TemporaryDirectory(prefix="oc-tcg-probe-") as tmp:
             "build_seconds": round(build_seconds, 3),
             "efi_test_seconds": round(boot_seconds, 3),
             "passed": "PASS QEMU A64 TCG IR x64 EFI execution" in output,
+            "tcg_build": "EDK II library" if args.tcg_library else "standalone COFF objects",
             "blocks_per_trial": 10000,
             "trials": 5,
             "tsc_ticks": ticks,

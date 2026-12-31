@@ -73,13 +73,25 @@ Arm64TcgTestRuntimeExecution (
   Config.StructureSize = sizeof (Config);
   Config.GuestRam = (VOID *)(UINTN)Ram;
   Config.GuestRamSize = EFI_PAGE_SIZE;
+#ifdef OC_ARM64_QEMU_TCG
+  Config.CodeCachePageCount = 2;
+#else
   Config.CodeCachePageCount = 1;
+#endif
   Result = Arm64TcgRuntimeCreate (&Config, &Runtime);
   if (EFI_ERROR (Result)) {
     Services->FreePages (Ram, 1);
     return Result;
   }
 
+#ifdef OC_ARM64_QEMU_TCG
+  {
+    ARM64_TCG_RUNTIME *Other = NULL;
+    if ((Arm64TcgRuntimeCreate (&Config, &Other) != EFI_ALREADY_STARTED) || (Other != NULL)) {
+      goto Finish;
+    }
+  }
+#endif
   Services->SetMem (&Cpu, sizeof (Cpu), 0);
   Cpu.Pstate = 0xA0000000;
   Result = EFI_DEVICE_ERROR;
@@ -292,6 +304,14 @@ Arm64TcgTestRuntimeExecution (
     }
   }
 
+#ifdef OC_ARM64_QEMU_TCG
+  // PC-relative instructions use the guest PC, including negative offsets.
+  Replacement = 0x10ffffe6; // ADR X6, PC - 4
+  Services->CopyMem ((VOID *)(UINTN)Ram, &Replacement, sizeof (Replacement));
+  Services->SetMem (&Cpu, sizeof (Cpu), 0);
+  Status = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (Status) || (Cpu.X[6] != MAX_UINT64 - 3) || (Cpu.Pc != 4)) goto Finish;
+#endif
   Result = EFI_SUCCESS;
 
 Finish:

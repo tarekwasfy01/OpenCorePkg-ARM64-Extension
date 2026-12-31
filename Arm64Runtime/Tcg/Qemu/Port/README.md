@@ -1,7 +1,8 @@
 # QEMU TCG EFI probe
 
 This experimental module compiles the original QEMU 11.2.0 TCG IR, optimizer,
-register allocator and x86-64 backend into a standalone EFI application.
+register allocator and x86-64 backend. It can also be linked into the
+bounded `Arm64TcgRuntime` implementation through the EDK II libraries.
 The application executes generated x86-64 code in OVMF with W^X page
 permissions. It also feeds the existing QEMU-derived A64 decoder into a
 small test translator.
@@ -61,10 +62,10 @@ It is not a native hardware measurement or a macOS performance estimate.
 
 ## Boundaries
 
-The test translator is intentionally small. Supported instructions and
-operand restrictions are in `Tests/ProbeDecode.c`. Memory operations use
+The translator is intentionally small. Supported instructions and
+operand restrictions are in `Runtime/ProbeDecode.c`. Memory operations use
 a single bounded flat RAM window, without an ARM MMU or device mapping.
-Branches terminate a block. The test host uses a bounded, non-freeing arena,
+Branches terminate a block. The test host uses a bounded, coalescing arena,
 single-thread hash tables and fail-stop hooks for unsupported helpers, MMU
 operations, logging and overflow recovery. It is unsuitable for a production
 runtime.
@@ -72,12 +73,42 @@ runtime.
 The test does not execute QEMU's full AArch64 translator, implement
 system-mode CPU state or provide boot services after ExitBootServices.
 
-This probe is not connected to the OpenCore picker or the existing
-`Arm64TcgRuntime` backend. No macOS Recovery or desktop boot has been
-verified. The next integration requires a real EFI allocator, bounded
-code-cache ownership and invalidation, recoverable translation overflow,
-a QEMU AArch64 system CPU and MMU integration, interrupts, timers and a
-compatible machine and firmware boot chain.
+## EDK II runtime integration
+
+`QemuTcgLib.inf` builds the QEMU backend with CLANGPDB for X64.
+`Arm64QemuRuntimeLib.inf` uses it for the public runtime API. The runtime
+currently regenerates one block per call and switches code pages between
+writable and executable. It supports one owner at a time. Stage-1 mappings
+are resolved before each memory instruction. SVC/ERET and intercepted HVC
+are handled by the restricted EL1 model.
+
+For an EDK II workspace with OpenCorePkg and MdePkg:
+
+```sh
+build -a X64 -b DEBUG -t CLANGPDB -p OpenCorePkg/Arm64Runtime/Tcg/Qemu/Port/QemuTcgTest.dsc
+```
+
+The OpenCore platform also accepts `-D ARM64_QEMU_TCG_ENABLE=TRUE` to
+select these libraries. The default remains the scalar backend for existing
+toolchains. CLANGPDB is currently the tested toolchain. The QEMU build flags
+are not yet ported to XCODE5.
+
+To test the EDK-built archives, set the two paths to the corresponding
+`.lib` files in the build output:
+
+```sh
+OC_QEMU_TCG_LIBRARY=/path/to/Arm64QemuTcgLib.lib \
+OC_QEMU_RUNTIME_LIBRARY=/path/to/Arm64QemuRuntimeLib.lib \
+  sh Arm64Runtime/Tcg/Tests/run-efi.sh
+```
+
+The serial output must include `PASS QEMU TCG runtime backend`. This test
+exercises the runtime API in an EFI application. The picker still has no
+complete boot provider, and there is no verified macOS boot. Missing pieces
+include the full ARM system translator, architectural exceptions and
+interrupts, system registers, device models, Apple firmware handoff and
+runtime ownership after ExitBootServices. The bounded allocator and trap
+hooks are not suitable for an unrestricted guest.
 
 ## Sources and licenses
 
