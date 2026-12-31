@@ -97,6 +97,19 @@ ARITH_CALLBACK(SUBS_i, OcA64Subs)
 BITFIELD_CALLBACK(UBFM, 0)
 BITFIELD_CALLBACK(SBFM, 1)
 BITFIELD_CALLBACK(BFM, 2)
+#define EXT_ARITH(Name, Sub, Flags) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    if (a->sa > 4 || (!a->sf && (a->st & 3) == 3)) return false; \
+    ctx->Result.Kind = OcA64Ext; ctx->Result.Rd = a->rd; \
+    ctx->Result.Rn = a->rn; ctx->Result.Rm = a->rm; \
+    ctx->Result.Width = a->sf ? 64 : 32; ctx->Result.ShiftAmount = a->sa; \
+    ctx->Result.ShiftType = a->st; ctx->Result.Invert = Sub; ctx->Result.LogicOp = Flags; \
+    return true; \
+  }
+EXT_ARITH(ADD_ext, 0, 0)
+EXT_ARITH(ADDS_ext, 0, 1)
+EXT_ARITH(SUB_ext, 1, 0)
+EXT_ARITH(SUBS_ext, 1, 1)
 #define MUL_HIGH(Name, Signed) \
   static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
     ctx->Result.Kind = OcA64MulHigh; ctx->Result.Rd = a->rd; \

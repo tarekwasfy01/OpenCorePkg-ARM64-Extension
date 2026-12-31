@@ -10,7 +10,7 @@ typedef enum {
   OcA64Add, OcA64Adds, OcA64Sub, OcA64Subs, OcA64Movz, OcA64Movk,
   OcA64B, OcA64BCond, OcA64Ldr, OcA64Str, OcA64Bl, OcA64Br,
   OcA64Blr, OcA64Ret, OcA64Nop, OcA64Cb, OcA64Tb, OcA64Adr, OcA64Adrp,
-  OcA64AddReg, OcA64AddsReg, OcA64SubReg, OcA64SubsReg, OcA64Ldp, OcA64Stp, OcA64Logic, OcA64Bitfield, OcA64Csel, OcA64Movn, OcA64Madd, OcA64Carry, OcA64Ccmp, OcA64ShiftVar, OcA64Div, OcA64MulHigh
+  OcA64AddReg, OcA64AddsReg, OcA64SubReg, OcA64SubsReg, OcA64Ldp, OcA64Stp, OcA64Logic, OcA64Bitfield, OcA64Csel, OcA64Movn, OcA64Madd, OcA64Carry, OcA64Ccmp, OcA64ShiftVar, OcA64Div, OcA64MulHigh, OcA64Ext
 } OC_A64_KIND;
 
 STATIC

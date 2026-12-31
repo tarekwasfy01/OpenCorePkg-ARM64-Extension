@@ -456,18 +456,6 @@ static bool trans_XPACI(DisasContext *ctx, arg_XPACI *a) {
 static bool trans_XPACD(DisasContext *ctx, arg_XPACD *a) {
   (void)ctx; (void)a; return false;
 }
-static bool trans_ADD_ext(DisasContext *ctx, arg_ADD_ext *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_SUB_ext(DisasContext *ctx, arg_SUB_ext *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_ADDS_ext(DisasContext *ctx, arg_ADDS_ext *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_SUBS_ext(DisasContext *ctx, arg_SUBS_ext *a) {
-  (void)ctx; (void)a; return false;
-}
 static bool trans_RMIF(DisasContext *ctx, arg_RMIF *a) {
   (void)ctx; (void)a; return false;
 }

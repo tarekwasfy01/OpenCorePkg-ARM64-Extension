@@ -64,6 +64,11 @@ int OcProbeDecode(unsigned word, OcProbeInstruction *out) {
         out->writeback = d.Writeback; out->delta = d.Immediate;
         return 0;
     }
+    if (d.Kind == OcA64Ext) {
+        out->kind = OcProbeExt; out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
+        out->width = d.Width; out->shift = d.ShiftAmount; out->shift_type = d.ShiftType;
+        out->invert = d.Invert; out->logic_op = d.LogicOp; return 0;
+    }
     if (d.Kind == OcA64MulHigh) {
         out->kind = OcProbeMulHigh; out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
         out->width = 64; out->logic_op = d.LogicOp;

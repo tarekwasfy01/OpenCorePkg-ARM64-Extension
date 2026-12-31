@@ -711,7 +711,7 @@ Arm64TcgRuntimeRunBlock (
          (Decoded.Kind != OcA64Adr) && (Decoded.Kind != OcA64Adrp) &&
          (Decoded.Kind != OcA64AddReg) && (Decoded.Kind != OcA64AddsReg) &&
          (Decoded.Kind != OcA64SubReg) && (Decoded.Kind != OcA64SubsReg) &&
-         (Decoded.Kind != OcA64MulHigh) && (Decoded.Kind != OcA64Div) && (Decoded.Kind != OcA64ShiftVar) && (Decoded.Kind != OcA64Ccmp) && (Decoded.Kind != OcA64Carry) && (Decoded.Kind != OcA64Madd) && (Decoded.Kind != OcA64Movn) && (Decoded.Kind != OcA64Csel) && (Decoded.Kind != OcA64Logic) && (Decoded.Kind != OcA64Bitfield) &&
+         (Decoded.Kind != OcA64Ext) && (Decoded.Kind != OcA64MulHigh) && (Decoded.Kind != OcA64Div) && (Decoded.Kind != OcA64ShiftVar) && (Decoded.Kind != OcA64Ccmp) && (Decoded.Kind != OcA64Carry) && (Decoded.Kind != OcA64Madd) && (Decoded.Kind != OcA64Movn) && (Decoded.Kind != OcA64Csel) && (Decoded.Kind != OcA64Logic) && (Decoded.Kind != OcA64Bitfield) &&
 #endif
          !OcA64IsBranch (Decoded.Kind)) ||
         ((Decoded.Kind == OcA64BCond) && (Decoded.BranchConsistent != 0)) ||

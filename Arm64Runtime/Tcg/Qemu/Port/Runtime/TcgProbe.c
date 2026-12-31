@@ -162,6 +162,31 @@ int OcTcgProbePrepare(void *buffer, size_t size, const unsigned *words,
             if (d.rd != 31) tcg_gen_st_i64(value, tcg_env, d.rd*8);
             continue;
         }
+        if (d.kind == OcProbeExt) {
+            tcg_gen_ld_i64(original, tcg_env, d.rn*8);
+            if (d.rm == 31) tcg_gen_movi_i64(operand, 0);
+            else tcg_gen_ld_i64(operand, tcg_env, d.rm*8);
+            switch (d.shift_type) {
+            case 0: tcg_gen_ext8u_i64(operand, operand); break;
+            case 1: tcg_gen_ext16u_i64(operand, operand); break;
+            case 2: tcg_gen_ext32u_i64(operand, operand); break;
+            case 3: break;
+            case 4: tcg_gen_ext8s_i64(operand, operand); break;
+            case 5: tcg_gen_ext16s_i64(operand, operand); break;
+            case 6: tcg_gen_ext32s_i64(operand, operand); break;
+            case 7: break;
+            }
+            if (d.shift) tcg_gen_shli_i64(operand, operand, d.shift);
+            if (d.width == 32) {
+                tcg_gen_ext32u_i64(original, original); tcg_gen_ext32u_i64(operand, operand);
+            }
+            if (d.invert) tcg_gen_sub_i64(value, original, operand);
+            else tcg_gen_add_i64(value, original, operand);
+            if (d.width == 32) tcg_gen_ext32u_i64(value, value);
+            if (d.logic_op) SetFlags(original, operand, value, d.width, d.invert);
+            if (d.rd != 31 || !d.logic_op) tcg_gen_st_i64(value, tcg_env, d.rd*8);
+            continue;
+        }
         if (d.kind == OcProbeMulHigh) {
             if (d.rn == 31) tcg_gen_movi_i64(original, 0);
             else tcg_gen_ld_i64(original, tcg_env, d.rn*8);
