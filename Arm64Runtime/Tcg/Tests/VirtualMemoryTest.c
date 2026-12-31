@@ -202,6 +202,61 @@ Arm64TcgTestVirtualMemory (
   }
   if (DoorbellCalls != 2 || Cpu.X[2] != 0 ||
       EFI_ERROR (Arm64TcgRuntimeSetMmio (Runtime, NULL))) goto Finish;
+  // Route the virtual timer through the GIC and acknowledge it from EL1.
+  OcGicV3 Gic;
+  OcGicInit (&Gic);
+  OcMmioBus GicBus;
+  OcMmioInit (&GicBus);
+  if (!OcMmioRegister (&GicBus, 0x10000000, 0x10000, OcGicDistributor, &Gic) ||
+      !OcMmioRegister (&GicBus, 0x10010000, 0x20000, OcGicRedistributor, &Gic) ||
+      EFI_ERROR (Arm64TcgRuntimeSetMmio (Runtime, &GicBus)) ||
+      EFI_ERROR (Arm64TcgRuntimeSetGic (Runtime, &Gic)) ||
+      EFI_ERROR (Arm64TcgRuntimeSetTimer (Runtime, 24000000))) goto Finish;
+  Tables[0x2000 / 8 + 5] = 0x10000000 | 3 | (1 << 10);
+  Tables[0x2000 / 8 + 6] = 0x10010000 | 3 | (1 << 10);
+  Tables[0x2000 / 8 + 7] = 0x10020000 | 3 | (1 << 10);
+  UINT32 Store = 0xb9000001; // STR W1, [X0]
+  Services->CopyMem ((UINT8 *)(UINTN)Ram + 0x3000, &Store, sizeof (Store));
+  UINT64 Addresses[] = { 0x6014, 0x5000, 0x7080, 0x7100 };
+  UINT64 Values[] = { 0, 2, 1U << 27, 1U << 27 };
+  Cpu.Pstate = 0x85;
+  for (UINTN Index = 0; Index < ARRAY_SIZE (Addresses); ++Index) {
+    Cpu.Pc = 0x1000;
+    Cpu.X[0] = Addresses[Index];
+    Cpu.X[1] = Values[Index];
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+  }
+  int Read;
+  UINT64 Reg = 1;
+  if (!OcGicCpuRegister (&Gic, 0xd518cce0, &Reg, &Read)) goto Finish;
+  UINT32 GicProgram[] = {
+    0xd51be321, // MSR CNTV_CTL_EL0, X1
+    0xd51be302, // MSR CNTV_TVAL_EL0, X2
+    0xd538cc03, // MRS X3, ICC_IAR1_EL1
+    0xd518cc23  // MSR ICC_EOIR1_EL1, X3
+  };
+  Services->CopyMem ((UINT8 *)(UINTN)Ram + 0x3000, GicProgram, sizeof (GicProgram));
+  Cpu.Pc = 0x1000;
+  Cpu.Pstate = 0x85;
+  Cpu.X[1] = 1;
+  Cpu.X[2] = 1;
+  for (UINTN Index = 0; Index < 2; ++Index) {
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+  }
+  if (EFI_ERROR (Arm64TcgRuntimeAdvanceTimer (Runtime, 1))) goto Finish;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Cpu.X[3] != 27) goto Finish;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus)) goto Finish;
+  Cpu.Pstate = 5;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitGuestException ||
+      Cpu.Pc != 0x1280) goto Finish;
+  if (EFI_ERROR (Arm64TcgRuntimeSetTimer (Runtime, 0)) ||
+      EFI_ERROR (Arm64TcgRuntimeSetGic (Runtime, NULL)) ||
+      EFI_ERROR (Arm64TcgRuntimeSetMmio (Runtime, NULL))) goto Finish;
   // Configure the MMU using guest MSR instructions and fetch through it.
   OcEl1Registers Regs;
   Services->SetMem (&Regs, sizeof (Regs), 0);

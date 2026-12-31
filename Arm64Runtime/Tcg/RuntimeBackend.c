@@ -33,6 +33,7 @@ struct ARM64_TCG_RUNTIME {
   BOOLEAN                    TranslationEnabled;
   OcEl1Registers             System;
   CONST OcMmioBus            *Mmio;
+  OcGicV3                    *Gic;
   BOOLEAN                    HasTimer;
   OcGenericTimer             Timer;
   OcEl1State                 El1;
@@ -203,6 +204,15 @@ Arm64TcgRuntimeGetSystem (IN CONST ARM64_TCG_RUNTIME *Runtime, OUT OcEl1Register
 
 EFI_STATUS
 EFIAPI
+Arm64TcgRuntimeSetGic (IN OUT ARM64_TCG_RUNTIME *Runtime, IN OUT OcGicV3 *Gic OPTIONAL)
+{
+  if (Runtime == NULL) return EFI_INVALID_PARAMETER;
+  Runtime->Gic = Gic;
+  return EFI_SUCCESS;
+}
+
+EFI_STATUS
+EFIAPI
 Arm64TcgRuntimeSetMmio (IN OUT ARM64_TCG_RUNTIME *Runtime, IN CONST OcMmioBus *Bus OPTIONAL)
 {
   if (Runtime == NULL || (Bus != NULL && Bus->count > OC_MMIO_MAX_REGIONS))
@@ -352,7 +362,13 @@ Arm64TcgRuntimeRunBlock (
     return EFI_SUCCESS;
   }
 
-  if (Runtime->HasEl1 && (Runtime->IrqAsserted || (Runtime->HasTimer && OcTimerIrq (&Runtime->Timer)))) {
+  if (Runtime->Gic != NULL) {
+    OcGicSetLine (Runtime->Gic, OC_GIC_VIRTUAL_TIMER,
+                  Runtime->HasTimer && OcTimerIrq (&Runtime->Timer));
+  }
+  BOOLEAN TimerIrq = Runtime->Gic == NULL && Runtime->HasTimer && OcTimerIrq (&Runtime->Timer);
+  if (Runtime->HasEl1 && (Runtime->IrqAsserted || TimerIrq ||
+                          (Runtime->Gic != NULL && OcGicIrq (Runtime->Gic)))) {
     OcEl1Frame Frame = { Cpu->Sp, Cpu->Pc, Cpu->Pstate };
     if (OcEl1Irq (&Runtime->El1, &Frame)) {
       Cpu->Sp = Frame.sp;
@@ -384,6 +400,33 @@ Arm64TcgRuntimeRunBlock (
 
     Instructions[Count] = (UINT32)Bytes[0] | ((UINT32)Bytes[1] << 8) |
                           ((UINT32)Bytes[2] << 16) | ((UINT32)Bytes[3] << 24);
+    if (Runtime->Gic != NULL &&
+        (((Cpu->Pstate & 15) == 4) || ((Cpu->Pstate & 15) == 5))) {
+      UINT32 Rt = Instructions[Count] & 31;
+      UINT64 Value = Rt == 31 ? 0 : Cpu->X[Rt];
+      int Read = 0;
+      // Do not probe a side-effecting register until prior instructions finish.
+      UINT32 Key = Instructions[Count] & 0xffffffe0U;
+      BOOLEAN GicOp = (Key == 0xd538cc00U) || (Key == 0xd518cc20U) ||
+                      (Key == 0xd5384600U) || (Key == 0xd5184600U) ||
+                      (Key == 0xd538cce0U) || (Key == 0xd518cce0U) ||
+                      (Key == 0xd538cca0U) || (Key == 0xd518cca0U) ||
+                      (Key == 0xd538cc80U) || (Key == 0xd538cb60U) ||
+                      (Key == 0xd518cba0U);
+      if (GicOp) {
+        if (Count != 0) break;
+        if (!OcGicCpuRegister (Runtime->Gic, Instructions[0], &Value, &Read)) {
+          Exit->Reason = Arm64TcgExitUnsupportedInstruction;
+          return EFI_SUCCESS;
+        }
+        if (Read && Rt != 31) Cpu->X[Rt] = Value;
+        Cpu->Pc += 4;
+        Exit->InstructionCount = 1;
+        Exit->Pc = Cpu->Pc;
+        Exit->Reason = Arm64TcgExitBlockComplete;
+        return EFI_SUCCESS;
+      }
+    }
     // MRS/MSR are serialized at block boundaries. Commit register writes
     // only after the resulting translation configuration has been validated.
     if (Runtime->HasSystem && Runtime->HasEl1 &&

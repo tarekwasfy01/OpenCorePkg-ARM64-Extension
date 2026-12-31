@@ -16,6 +16,7 @@
 #include "System/Registers.h"
 #include "../Platform/Timer/GenericTimer.h"
 #include "../Platform/Mmio/Bus.h"
+#include "../Platform/Gic/GicV3.h"
 
 #define ARM64_TCG_RUNTIME_ABI_VERSION  1U
 #define ARM64_TCG_DEFAULT_BLOCK_LIMIT  256U
@@ -158,6 +159,15 @@ EFIAPI
 Arm64TcgRuntimeGetSystem (
   IN CONST ARM64_TCG_RUNTIME *Runtime,
   OUT OcEl1Registers        *Registers
+  );
+
+/** Attach a single-CPU interrupt controller. Its MMIO regions must be
+  registered on the machine bus separately. The caller retains ownership. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetGic (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN OUT OcGicV3           *Gic OPTIONAL
   );
 
 /** Attach a physical MMIO bus. The caller retains ownership until detached.

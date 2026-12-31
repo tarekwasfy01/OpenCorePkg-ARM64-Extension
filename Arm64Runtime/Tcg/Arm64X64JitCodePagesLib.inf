@@ -25,6 +25,7 @@
   ../Platform/Timer/GenericTimer.c
   ../Platform/Mmio/Bus.c
   ../Platform/Mmio/VmappleDoorbell.c
+  ../Platform/Gic/GicV3.c
   BlockIndex.c
   Qemu/CpuInfo.c
   Qemu/Decode/A64Decode.c
