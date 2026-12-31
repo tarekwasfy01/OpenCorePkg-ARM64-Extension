@@ -64,6 +64,32 @@ int OcProbeDecode(unsigned word, OcProbeInstruction *out) {
         out->writeback = d.Writeback; out->delta = d.Immediate;
         return 0;
     }
+    if (d.Kind == OcA64MulHigh) {
+        out->kind = OcProbeMulHigh; out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
+        out->width = 64; out->logic_op = d.LogicOp;
+        return 0;
+    }
+    if (d.Kind == OcA64Div) {
+        out->kind = OcProbeDiv; out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
+        out->width = d.Width; out->logic_op = d.LogicOp;
+        return 0;
+    }
+    if (d.Kind == OcA64ShiftVar) {
+        out->kind = OcProbeShiftVar; out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
+        out->width = d.Width; out->logic_op = d.LogicOp;
+        return 0;
+    }
+    if (d.Kind == OcA64Ccmp) {
+        out->kind = OcProbeCcmp; out->rn = d.Rn; out->rm = d.Rm;
+        out->width = d.Width; out->condition = d.Auxiliary;
+        out->invert = d.Invert; out->logic_op = d.LogicOp; out->bit = d.Bit;
+        return 0;
+    }
+    if (d.Kind == OcA64Carry) {
+        out->kind = OcProbeCarry; out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
+        out->width = d.Width; out->invert = d.Invert; out->logic_op = d.LogicOp;
+        return 0;
+    }
     if (d.Kind == OcA64Madd) {
         out->kind = OcProbeMadd; out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
         out->rt2 = d.Rt2; out->width = d.Width;

@@ -366,24 +366,6 @@ static bool trans_CPYM(DisasContext *ctx, arg_CPYM *a) {
 static bool trans_CPYE(DisasContext *ctx, arg_CPYE *a) {
   (void)ctx; (void)a; return false;
 }
-static bool trans_UDIV(DisasContext *ctx, arg_UDIV *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_SDIV(DisasContext *ctx, arg_SDIV *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_LSLV(DisasContext *ctx, arg_LSLV *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_LSRV(DisasContext *ctx, arg_LSRV *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_ASRV(DisasContext *ctx, arg_ASRV *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_RORV(DisasContext *ctx, arg_RORV *a) {
-  (void)ctx; (void)a; return false;
-}
 static bool trans_CRC32(DisasContext *ctx, arg_CRC32 *a) {
   (void)ctx; (void)a; return false;
 }
@@ -486,18 +468,6 @@ static bool trans_ADDS_ext(DisasContext *ctx, arg_ADDS_ext *a) {
 static bool trans_SUBS_ext(DisasContext *ctx, arg_SUBS_ext *a) {
   (void)ctx; (void)a; return false;
 }
-static bool trans_ADC(DisasContext *ctx, arg_ADC *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_ADCS(DisasContext *ctx, arg_ADCS *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_SBC(DisasContext *ctx, arg_SBC *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_SBCS(DisasContext *ctx, arg_SBCS *a) {
-  (void)ctx; (void)a; return false;
-}
 static bool trans_RMIF(DisasContext *ctx, arg_RMIF *a) {
   (void)ctx; (void)a; return false;
 }
@@ -507,16 +477,7 @@ static bool trans_SETF8(DisasContext *ctx, arg_SETF8 *a) {
 static bool trans_SETF16(DisasContext *ctx, arg_SETF16 *a) {
   (void)ctx; (void)a; return false;
 }
-static bool trans_CCMP(DisasContext *ctx, arg_CCMP *a) {
-  (void)ctx; (void)a; return false;
-}
 
-static bool trans_SMULH(DisasContext *ctx, arg_SMULH *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_UMULH(DisasContext *ctx, arg_UMULH *a) {
-  (void)ctx; (void)a; return false;
-}
 static bool trans_AESE(DisasContext *ctx, arg_AESE *a) {
   (void)ctx; (void)a; return false;
 }

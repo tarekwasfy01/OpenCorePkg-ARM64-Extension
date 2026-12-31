@@ -97,6 +97,50 @@ ARITH_CALLBACK(SUBS_i, OcA64Subs)
 BITFIELD_CALLBACK(UBFM, 0)
 BITFIELD_CALLBACK(SBFM, 1)
 BITFIELD_CALLBACK(BFM, 2)
+#define MUL_HIGH(Name, Signed) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    ctx->Result.Kind = OcA64MulHigh; ctx->Result.Rd = a->rd; \
+    ctx->Result.Rn = a->rn; ctx->Result.Rm = a->rm; \
+    ctx->Result.Width = 64; ctx->Result.LogicOp = Signed; return true; \
+  }
+MUL_HIGH(SMULH, 1)
+MUL_HIGH(UMULH, 0)
+#define DIV_OP(Name, Signed) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    ctx->Result.Kind = OcA64Div; ctx->Result.Rd = a->rd; \
+    ctx->Result.Rn = a->rn; ctx->Result.Rm = a->rm; \
+    ctx->Result.Width = a->sf ? 64 : 32; ctx->Result.LogicOp = Signed; return true; \
+  }
+DIV_OP(UDIV, 0)
+DIV_OP(SDIV, 1)
+#define VAR_SHIFT(Name, Op) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    ctx->Result.Kind = OcA64ShiftVar; ctx->Result.Rd = a->rd; \
+    ctx->Result.Rn = a->rn; ctx->Result.Rm = a->rm; \
+    ctx->Result.Width = a->sf ? 64 : 32; ctx->Result.LogicOp = Op; return true; \
+  }
+VAR_SHIFT(LSLV, 0)
+VAR_SHIFT(LSRV, 1)
+VAR_SHIFT(ASRV, 2)
+VAR_SHIFT(RORV, 3)
+static bool trans_CCMP(DisasContext *ctx, arg_CCMP *a) {
+  ctx->Result.Kind = OcA64Ccmp; ctx->Result.Rn = a->rn;
+  ctx->Result.Rm = a->y; ctx->Result.Width = a->sf ? 64 : 32;
+  ctx->Result.Auxiliary = a->cond; ctx->Result.Invert = a->op;
+  ctx->Result.LogicOp = a->imm; ctx->Result.Bit = a->nzcv;
+  return true;
+}
+#define CARRY_OP(Name, Sub, Flags) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    ctx->Result.Kind = OcA64Carry; ctx->Result.Rd = a->rd; \
+    ctx->Result.Rn = a->rn; ctx->Result.Rm = a->rm; \
+    ctx->Result.Width = a->sf ? 64 : 32; ctx->Result.Invert = Sub; \
+    ctx->Result.LogicOp = Flags; return true; \
+  }
+CARRY_OP(ADC, 0, 0)
+CARRY_OP(ADCS, 0, 1)
+CARRY_OP(SBC, 1, 0)
+CARRY_OP(SBCS, 1, 1)
 /* Multiply and accumulate, including signed and unsigned widening forms. */
 #define MUL_ACC(Name, Bits, Sub, Long) \
   static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
