@@ -10,6 +10,7 @@
 #include <Library/UefiBootServicesTableLib.h>
 #include "Arm64TcgRuntime.h"
 #include "GuestMemory.h"
+#include "../Platform/Vmapple/Smccc.h"
 #include "GuestVirtualMemory.h"
 #include "X64JitCodePages.h"
 #include "Qemu/Decode/A64Decode.h"
@@ -34,6 +35,7 @@ struct ARM64_TCG_RUNTIME {
   OcEl1Registers             System;
   CONST OcMmioBus            *Mmio;
   OcGicV3                    *Gic;
+  BOOLEAN                    VmappleCalls;
   BOOLEAN                    HasTimer;
   OcGenericTimer             Timer;
   OcEl1State                 El1;
@@ -242,6 +244,15 @@ TranslateDeviceAddress (IN ARM64_TCG_RUNTIME *Runtime, IN UINT64 Address,
   EFI_STATUS Status = Arm64TcgTranslateAddress (&Runtime->Config, Config, Address, Access, &Result);
   if (!EFI_ERROR (Status)) *Physical = Result.physical;
   return Status;
+}
+
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetVmappleCalls (IN OUT ARM64_TCG_RUNTIME *Runtime, IN BOOLEAN Enabled)
+{
+  if (Runtime == NULL) return EFI_INVALID_PARAMETER;
+  Runtime->VmappleCalls = !!Enabled;
+  return EFI_SUCCESS;
 }
 
 EFI_STATUS
@@ -488,6 +499,14 @@ Arm64TcgRuntimeRunBlock (
       if (Count != 0) break;
       if (((Cpu->Pstate & 15) != 4) && ((Cpu->Pstate & 15) != 5)) {
         Exit->Reason = Arm64TcgExitUnsupportedInstruction;
+        return EFI_SUCCESS;
+      }
+      UINT16 Immediate = (UINT16)((Instructions[0] >> 5) & 0xffff);
+      if (Runtime->VmappleCalls && OcVmappleSmccc (Immediate, &Cpu->X[0])) {
+        Cpu->Pc += 4;
+        Exit->Reason = Arm64TcgExitBlockComplete;
+        Exit->InstructionCount = 1;
+        Exit->Pc = Cpu->Pc;
         return EFI_SUCCESS;
       }
       Runtime->El1.esr = (0x16ULL << 26) | (1ULL << 25) | ((Instructions[0] >> 5) & 0xffff);

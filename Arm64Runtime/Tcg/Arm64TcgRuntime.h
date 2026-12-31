@@ -179,6 +179,15 @@ Arm64TcgRuntimeSetMmio (
   IN CONST OcMmioBus       *Bus OPTIONAL
   );
 
+/** Enable VMApple firmware-call handling. Other HVC calls still exit to the
+  caller. This does not enable any other VMApple device. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetVmappleCalls (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN BOOLEAN               Enabled
+  );
+
 /** Configure the virtual generic timer. Zero frequency disables it. */
 EFI_STATUS
 EFIAPI

@@ -284,6 +284,24 @@ Arm64TcgTestVirtualMemory (
   if (EFI_ERROR (Arm64TcgRuntimeSetSystem (Runtime, NULL))) goto Finish;
   if (EFI_ERROR (Arm64TcgRuntimeSetEl1 (Runtime, NULL)) ||
       EFI_ERROR (Arm64TcgRuntimeSetTranslation (Runtime, NULL, NULL))) goto Finish;
+  if (EFI_ERROR (Arm64TcgRuntimeSetEl1 (Runtime, &El1))) goto Finish;
+  // Verify VMApple firmware calls through the actual HVC instruction path.
+  ((UINT32 *)((UINT8 *)(UINTN)Ram + 0x3000))[0] = 0xd4000002; // HVC #0
+  Cpu.Pc = 0x3000;
+  Cpu.Pstate = 5;
+  Cpu.X[0] = 0xc1000001;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitHvc) goto Finish;
+  if (EFI_ERROR (Arm64TcgRuntimeSetVmappleCalls (Runtime, TRUE))) goto Finish;
+  Cpu.Pc = 0x3000;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitBlockComplete ||
+      Cpu.Pc != 0x3004 || Cpu.X[0] != MAX_UINT64) goto Finish;
+  Cpu.Pc = 0x3000;
+  Cpu.X[0] = 0xc1000100;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitHvc ||
+      Cpu.X[0] != 0xc1000100) goto Finish;
   Status = EFI_SUCCESS;
 Finish:
   if (Runtime != NULL) {
