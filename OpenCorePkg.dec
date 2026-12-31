@@ -914,6 +914,7 @@
   OcBootManagementLib|Include/Acidanthera/Library/OcBootManagementLib.h
 
   ##  @libraryclass
+  OcArm64EfiRunnerLib|Arm64Runtime/Loader/Arm64EfiRunner.h
   OcArm64HostBridgeLib|Arm64Runtime/Bridge/Arm64HostBridge.h
 
   ## @libraryclass

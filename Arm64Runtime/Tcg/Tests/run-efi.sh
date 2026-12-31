@@ -33,12 +33,19 @@ if [ -n "${OC_AMBROSIA_FIRMWARE:-}" ]; then
   if [ -n "${OC_AMBROSIA_DISK:-}" ]; then set -- "$@" -DOC_AMBROSIA_BLOCK; fi
   set -- "$@" -DOC_AMBROSIA_SMOKE -I"$tmp_root" "-DOC_AMBROSIA_RAM_MIB=$probe_ram_mib" "-DOC_AMBROSIA_STEPS=$probe_steps"
 fi
+if [ -n "${OC_QEMU_RUNTIME_LIBRARY:-}" ]; then
+  python3 "$repo_root/Arm64Runtime/Tcg/Tests/PrepareRunner.py" "$tmp_root/RunnerFixture.h"
+  set -- "$@" -DOC_EFI_RUNNER_TEST -I"$tmp_root"
+fi
 if [ -n "${TCG_CAPTURE_LOG:-}" ]; then
   python3 "$repo_root/Arm64Runtime/Tcg/Tests/CaptureTcgBlock.py" "$TCG_CAPTURE_LOG" \
     > "$tmp_root/CapturedTcgBlock.h"
   set -- "$@" -DARM64_TCG_CAPTURE_TEST -I"$tmp_root"
 fi
 for source in \
+  "$repo_root/Arm64Runtime/Loader/Arm64PeImage.c" \
+  "$repo_root/Arm64Runtime/Loader/Arm64EfiRunner.c" \
+  "$repo_root/Arm64Runtime/Tcg/Tests/RunnerTestEfi.c" \
   "$repo_root/Arm64Runtime/Tcg/X64JitCodePages.c" \
   "$repo_root/Arm64Runtime/Tcg/RuntimeConfig.c" \
   "$repo_root/Arm64Runtime/Tcg/RuntimeBackend.c" \
@@ -92,6 +99,7 @@ fi
 "$zig" lld-link /subsystem:efi_application /entry:EfiMain /nodefaultlib \
   /machine:x64 /dynamicbase \
   /out:"$tmp_root/esp/EFI/BOOT/BOOTX64.EFI" \
+  "$tmp_root/Arm64PeImage.obj" "$tmp_root/Arm64EfiRunner.obj" "$tmp_root/RunnerTestEfi.obj" \
   "$tmp_root/X64JitCodePages.obj" "$tmp_root/RuntimeConfig.obj" \
   "$tmp_root/GuestMemory.obj" "$tmp_root/GuestVirtualMemory.obj" "$tmp_root/Stage1.obj" "$tmp_root/El1.obj" "$tmp_root/Registers.obj" "$tmp_root/GenericTimer.obj" "$tmp_root/Bus.obj" "$tmp_root/VmappleDoorbell.obj" "$tmp_root/GicV3.obj" "$tmp_root/Smccc.obj" "$tmp_root/Console.obj" "$tmp_root/Memory.obj" "$tmp_root/BootServices.obj" "$tmp_root/Arm64HostBridge.obj" "$tmp_root/BlockIndex.obj" \
   "$tmp_root/BlockIndexTest.obj" \

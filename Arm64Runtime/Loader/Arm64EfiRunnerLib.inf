@@ -1,0 +1,24 @@
+## @file
+# Bounded ARM64 EFI application runner.
+# SPDX-License-Identifier: GPL-2.0-or-later
+##
+
+[Defines]
+  INF_VERSION    = 0x0001001B
+  BASE_NAME      = Arm64EfiRunnerLib
+  FILE_GUID      = 403593E1-6C7D-4ADC-BE62-A2B5B4649D30
+  MODULE_TYPE    = BASE
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = OcArm64EfiRunnerLib|UEFI_APPLICATION DXE_DRIVER
+  SUPPORTED_ARCHITECTURES = X64
+
+[Sources]
+  Arm64EfiRunner.c
+  Arm64PeImage.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  OpenCorePkg/OpenCorePkg.dec
+
+[LibraryClasses]
+  OcArm64X64JitCodePagesLib

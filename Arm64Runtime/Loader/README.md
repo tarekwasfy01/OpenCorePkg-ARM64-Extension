@@ -19,3 +19,17 @@ python3 Arm64Runtime/Loader/Tests/TestPeImage.py
 The TCG EFI probe additionally builds `ProbeEntry.S` as an ARM64 EFI
 image, maps it and executes its entry instructions using a test ABI.
 See `../Tcg/Qemu/Port/README.md` for the OVMF test.
+
+
+## EFI runner
+
+`Arm64EfiRunnerLib` loads a caller-authorized ARM64 PE image into
+caller-owned guest RAM, starts its entry point through TCG and dispatches
+the implemented console and boot services. It returns the guest EFI status
+on entry return and reports unsupported exits or a step limit to the caller.
+The caller must enforce image authorization and supply the runtime library
+and sufficient RAM. This runner does not implement a macOS machine or install
+the OpenCore boot protocol.
+
+The QEMU runtime EFI test runs a synthetic PE application and checks its
+return value. The test does not establish macOS boot compatibility.

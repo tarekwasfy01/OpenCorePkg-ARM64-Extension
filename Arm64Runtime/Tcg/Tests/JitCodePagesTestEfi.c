@@ -383,6 +383,13 @@ EfiMain (
   }
 #endif
 
+#ifdef OC_EFI_RUNNER_TEST
+  extern EFI_STATUS EFIAPI Arm64TestEfiRunner (EFI_BOOT_SERVICES *Bs);
+  Status = Arm64TestEfiRunner (SystemTable->BootServices);
+  if (EFI_ERROR (Status)) goto Finish;
+  SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS ARM64 EFI runner\r\n");
+#endif
+
   Status = Arm64TcgTestScalarEmitter (&Code);
   if (!EFI_ERROR (Status)) {
     SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS QEMU scalar EFI emission\r\n");
