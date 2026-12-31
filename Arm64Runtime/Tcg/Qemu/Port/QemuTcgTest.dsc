@@ -19,8 +19,14 @@
   DebugLib|MdePkg/Library/BaseDebugLibNull/BaseDebugLibNull.inf
   PcdLib|MdePkg/Library/BasePcdLibNull/BasePcdLibNull.inf
   UefiBootServicesTableLib|MdePkg/Library/UefiBootServicesTableLib/UefiBootServicesTableLib.inf
+  RegisterFilterLib|MdePkg/Library/RegisterFilterLibNull/RegisterFilterLibNull.inf
+  StackCheckLib|MdePkg/Library/StackCheckLibNull/StackCheckLibNull.inf
+  UefiDriverEntryPoint|MdePkg/Library/UefiDriverEntryPoint/UefiDriverEntryPoint.inf
+  OcArm64TcgRuntimeLib|OpenCorePkg/Arm64Runtime/Tcg/Arm64QemuRuntimeLib.inf
+  OcArm64EfiRunnerLib|OpenCorePkg/Arm64Runtime/Loader/Arm64EfiRunnerLib.inf
   OcArm64QemuTcgLib|OpenCorePkg/Arm64Runtime/Tcg/Qemu/Port/QemuTcgLib.inf
 
 [Components]
   OpenCorePkg/Arm64Runtime/Tcg/Qemu/Port/QemuTcgLib.inf
   OpenCorePkg/Arm64Runtime/Tcg/Arm64QemuRuntimeLib.inf
+  OpenCorePkg/Arm64Runtime/OpenCore/Arm64BootProvider.inf

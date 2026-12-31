@@ -1,0 +1,26 @@
+## @file
+# OpenCore ARM64 EFI boot protocol provider.
+# SPDX-License-Identifier: GPL-2.0-or-later
+##
+[Defines]
+  INF_VERSION    = 0x0001001B
+  BASE_NAME      = Arm64BootProvider
+  FILE_GUID      = 4D01879B-BFA5-45B4-AC15-364C59A60973
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = Arm64BootProviderEntry
+  SUPPORTED_ARCHITECTURES = X64
+
+[Sources]
+  BootProvider.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  OpenCorePkg/OpenCorePkg.dec
+
+[LibraryClasses]
+  OcArm64EfiRunnerLib
+  UefiDriverEntryPoint
+
+[Depex]
+  TRUE

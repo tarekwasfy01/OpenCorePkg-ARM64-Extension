@@ -21,4 +21,4 @@
   OpenCorePkg/OpenCorePkg.dec
 
 [LibraryClasses]
-  OcArm64X64JitCodePagesLib
+  OcArm64TcgRuntimeLib
