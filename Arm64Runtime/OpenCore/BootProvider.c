@@ -9,6 +9,7 @@
 #include "../Loader/Arm64EfiRunner.h"
 
 STATIC EFI_BOOT_SERVICES *mBs;
+STATIC EFI_SYSTEM_TABLE *mSystem;
 STATIC EFI_GUID mBootGuid = OC_ARM64_BOOT_GUID;
 
 /* Accept the file path node emitted by OpenCore's removable entry scanner. */
@@ -70,6 +71,22 @@ ReadImage (CONST EFI_DEVICE_PATH_PROTOCOL *Path, VOID **Buffer, UINTN *Size)
   return Status;
 }
 
+/* Forward bounded guest UTF-16 output to the host console. */
+STATIC VOID
+ConsoleWrite (VOID *Context, CONST UINT16 *Text, size_t Length)
+{
+  EFI_SYSTEM_TABLE *System = Context;
+  CHAR16 Buffer[128];
+  while (Length && System->ConOut) {
+    UINTN Count = Length > 127 ? 127 : Length;
+    for (UINTN I = 0; I < Count; ++I) Buffer[I] = Text[I];
+    Buffer[Count] = 0;
+    System->ConOut->OutputString (System->ConOut, Buffer);
+    Text += Count;
+    Length -= Count;
+  }
+}
+
 STATIC EFI_STATUS EFIAPI
 Start (OC_ARM64_BOOT_PROTOCOL *This, EFI_HANDLE Parent,
        CONST EFI_DEVICE_PATH_PROTOCOL *Path, CONST CHAR8 *Arguments OPTIONAL)
@@ -83,8 +100,6 @@ Start (OC_ARM64_BOOT_PROTOCOL *This, EFI_HANDLE Parent,
   CONST UINTN Pages = 16384;
   (void)This; (void)Parent;
   if (!Path) return EFI_INVALID_PARAMETER;
-  /* The current guest EFI implementation has no loaded-image options. */
-  if (Arguments && *Arguments) return EFI_UNSUPPORTED;
   Status = ReadImage (Path, &Image, &Size);
   if (EFI_ERROR (Status)) return Status;
   Status = mBs->AllocatePages (AllocateAnyPages, EfiLoaderData, Pages, &Ram);
@@ -98,6 +113,9 @@ Start (OC_ARM64_BOOT_PROTOCOL *This, EFI_HANDLE Parent,
   Run.Memory.CodeCachePageCount = 64;
   Run.Image = Image;
   Run.ImageSize = Size;
+  Run.Arguments = Arguments;
+  Run.ConsoleSink = ConsoleWrite;
+  Run.ConsoleContext = mSystem;
   Run.InstructionLimit = 1000000;
   Status = OcArm64RunEfi (&Run, &GuestStatus);
   if (!EFI_ERROR (Status)) Status = (EFI_STATUS)GuestStatus;
@@ -114,6 +132,7 @@ STATIC OC_ARM64_BOOT_PROTOCOL mProtocol = {
 EFI_STATUS EFIAPI
 Arm64BootProviderEntry (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 {
+  mSystem = SystemTable;
   mBs = SystemTable->BootServices;
   return mBs->InstallProtocolInterface (&ImageHandle, &mBootGuid, EFI_NATIVE_INTERFACE, &mProtocol);
 }

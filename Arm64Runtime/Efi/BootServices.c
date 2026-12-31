@@ -37,6 +37,7 @@ int OcEfiBootInit(OcEfiBoot *b, OcEfiConsole *c, OcEfiMemory *m,
     /* Stub 0..5 implement the six services. Stub 6 reports unsupported. */
     const unsigned offsets[] = { 40, 48, 56, 64, 72, 232 };
     for (unsigned i = 0; i < 44; ++i) EfiPut(p+24+i*8, stubs+6*8, 8);
+    EfiPut(p+152, stubs+7*8, 8); /* HandleProtocol */
     EfiPut(p+160, 0, 8); /* Reserved */
     for (unsigned i = 0; i < 6; ++i) EfiPut(p+offsets[i], stubs+i*8, 8);
     for (unsigned i = 0; i < OC_EFI_BOOT_STUB_COUNT; ++i) {
@@ -47,8 +48,36 @@ int OcEfiBootInit(OcEfiBoot *b, OcEfiConsole *c, OcEfiMemory *m,
     EfiUpdateTableCrc(p, OC_EFI_BOOT_TABLE_SIZE);
     EfiPut(OcEfiGuestSpan(c, c->system_table, OC_EFI_SYSTEM_TABLE_SIZE)+96, table, 8);
     EfiUpdateTableCrc(OcEfiGuestSpan(c, c->system_table, OC_EFI_SYSTEM_TABLE_SIZE), OC_EFI_SYSTEM_TABLE_SIZE);
-    b->console = c; b->memory = m; b->table = table; b->stubs = stubs; b->image_handle = image;
+    b->console = c; b->memory = m; b->table = table; b->stubs = stubs; b->image_handle = image; b->loaded_image = 0;
     return 1;
+}
+int OcEfiBootLoadedImage(OcEfiBoot *b, uint64_t address, uint64_t image_base,
+                         uint64_t image_size, uint64_t options, uint32_t options_size)
+{
+    if (!b || !b->console || (address & 7) ||
+        !OcEfiGuestSpan(b->console, address, 96) ||
+        (options_size && !OcEfiGuestSpan(b->console, options, options_size))) return 0;
+    uint8_t *p = OcEfiGuestSpan(b->console, address, 96);
+    for (unsigned i = 0; i < 96; ++i) p[i] = 0;
+    EfiPut(p, 0x1000, 4); /* EFI_LOADED_IMAGE_PROTOCOL_REVISION */
+    EfiPut(p+16, b->console->system_table, 8);
+    EfiPut(p+48, options_size, 4); EfiPut(p+56, options, 8);
+    EfiPut(p+64, image_base, 8); EfiPut(p+72, image_size, 8);
+    EfiPut(p+80, 1, 4); EfiPut(p+84, 2, 4);
+    b->loaded_image = address;
+    return 1;
+}
+static uint64_t HandleLoadedImage(OcEfiBoot *b, uint64_t *r)
+{
+    static const uint8_t guid[16] = {0xa1,0x31,0x1b,0x5b,0x62,0x95,0xd2,0x11,
+                                     0x8e,0x3f,0x00,0xa0,0xc9,0x69,0x72,0x3b};
+    OcEfiConsole *c = b->console;
+    if (!Pointer(c, r[1], 16, 4) || !Pointer(c, r[2], 8, 8)) return OC_EFI_INVALID;
+    if (!b->loaded_image || r[0] != b->image_handle) return OC_EFI_NOT_FOUND;
+    uint8_t *p = OcEfiGuestSpan(c, r[1], 16);
+    for (unsigned i = 0; i < 16; ++i) if (p[i] != guid[i]) return OC_EFI_NOT_FOUND;
+    EfiPut(OcEfiGuestSpan(c, r[2], 8), b->loaded_image, 8);
+    return OC_EFI_SUCCESS;
 }
 static uint64_t AllocatePages(OcEfiBoot *b, uint64_t *r)
 {
@@ -114,6 +143,7 @@ int OcEfiBootDispatch(OcEfiBoot *b, uint64_t pc, uint64_t esr, uint64_t r[5])
             }
             break;
         }
+        case 7: status = HandleLoadedImage(b, r); break;
         case 5: status = r[0] == b->image_handle ? OcEfiExitBootServices(b->memory, r[1]) : OC_EFI_INVALID; break;
         default: break;
         }

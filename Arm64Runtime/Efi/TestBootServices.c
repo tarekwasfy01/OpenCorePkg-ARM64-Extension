@@ -61,6 +61,13 @@ int main(void)
     EfiPut(p+0x910, 1024, 8);
     regs[0]=0x910; regs[1]=0xa00;
     assert(OcEfiBootDispatch(&b, 0x814, esr, regs) && !regs[0]);
+    assert(OcEfiBootLoadedImage(&b, 0x1100, 0x2000, 0x3000, 0x1200, 4));
+    const uint8_t loaded_guid[16] = {0xa1,0x31,0x1b,0x5b,0x62,0x95,0xd2,0x11,
+                                      0x8e,0x3f,0x00,0xa0,0xc9,0x69,0x72,0x3b};
+    for (unsigned i=0; i<16; ++i) p[0xb00+i] = loaded_guid[i];
+    regs[0]=1; regs[1]=0xb00; regs[2]=0xb20;
+    assert(OcEfiBootDispatch(&b, 0x83c, esr, regs) && !regs[0]);
+    assert(EfiGet(p+0xb20, 8) == 0x1100 && EfiGet(p+0x1100+56, 8) == 0x1200);
     regs[0]=1; regs[1]=EfiGet(p+0x920, 8);
     assert(OcEfiBootDispatch(&b, 0x82c, esr, regs) && !regs[0] && m.exited);
     regs[0]=2; regs[1]=1; regs[2]=0x900;

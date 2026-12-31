@@ -4,6 +4,7 @@
 #include "Arm64EfiRunner.h"
 #include "Arm64PeImage.h"
 #include "../Efi/BootServices.h"
+#include "../Efi/Bytes.h"
 
 EFI_STATUS
 EFIAPI
@@ -19,7 +20,7 @@ OcArm64RunEfi (IN CONST OC_ARM64_EFI_RUN *Request, OUT UINT64 *GuestStatus)
   OcEl1State El1;
   EFI_STATUS Status;
   UINT64 Base, ImageBase, Arena, End, Return;
-  UINT32 Steps = 0;
+  UINT32 Steps = 0, OptionsSize = 0;
   UINT8 *Ram;
 
   if (!Request || !GuestStatus || !Request->Image || !Request->InstructionLimit)
@@ -45,14 +46,29 @@ OcArm64RunEfi (IN CONST OC_ARM64_EFI_RUN *Request, OUT UINT64 *GuestStatus)
   if (!OcEfiConsoleInitAt (&Console, Ram, Request->Memory.GuestRamSize, Base,
                            Base+0x100, Base+0x200, Base+0x300) ||
       !OcEfiMemoryInit (&Memory, Arena, (Return-Arena)/EFI_PAGE_SIZE) ||
-      !OcEfiBootInit (&Boot, &Console, &Memory, Base+0x400, Base+0x800, Base+1))
+      !OcEfiBootInit (&Boot, &Console, &Memory, Base+0x400, Base+0x800, Base+0x1000))
+    return EFI_INVALID_PARAMETER;
+  if (Request->Arguments && *Request->Arguments) {
+    UINT8 *Options = OcEfiGuestSpan (&Console, Base+0x2000, 8194);
+    if (!Options) return EFI_BAD_BUFFER_SIZE;
+    UINTN Length = 0;
+    while (Request->Arguments[Length]) {
+      if (Length >= 4096 || (UINT8)Request->Arguments[Length] > 127) return EFI_INVALID_PARAMETER;
+      EfiPut (Options + Length*2, (UINT8)Request->Arguments[Length], 2);
+      ++Length;
+    }
+    EfiPut (Options + Length*2, 0, 2);
+    OptionsSize = (UINT32)(Length*2 + 2);
+  }
+  if (!OcEfiBootLoadedImage (&Boot, Base+0x1100, ImageBase, Image.image_size,
+                            OptionsSize ? Base+0x2000 : 0, OptionsSize))
     return EFI_INVALID_PARAMETER;
   /* A return address outside the loaded image lets us detect EFI entry return. */
   Cpu = (ARM64_TCG_CPU_STATE){0};
   El1 = (OcEl1State){0};
   Cpu.Pc = ImageBase + Image.entry_rva;
   Cpu.Sp = End & ~15ULL;
-  Cpu.X[0] = Base+1;
+  Cpu.X[0] = Base+0x1000;
   Cpu.X[1] = Console.system_table;
   Cpu.X[30] = Return;
   Cpu.Pstate = 0x3c5;

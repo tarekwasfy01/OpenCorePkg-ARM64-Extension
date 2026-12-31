@@ -11,6 +11,7 @@ typedef struct {
   const VOID *Image;
   UINTN ImageSize;
   UINT32 InstructionLimit;
+  const CHAR8 *Arguments; ///< Optional ASCII EFI load options.
   OcEfiConsoleSink ConsoleSink;
   VOID *ConsoleContext;
 } OC_ARM64_EFI_RUN;
