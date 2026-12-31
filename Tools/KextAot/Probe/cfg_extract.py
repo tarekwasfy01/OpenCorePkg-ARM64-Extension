@@ -53,6 +53,17 @@ def extract(path):
     for block in blocks:
         block['address'] = hex(block['address'])
         block['size'] = len(block['bytes'])
+        terminal = block['instructions'][-1]['text'].split(None, 1)[0].lower()
+        if terminal.startswith(('j', 'ret', 'call')) or terminal in ('ud2', 'hlt'):
+            terminal_size = block['instructions'][-1]['size']
+            block['terminator'] = terminal
+            block['terminator_size'] = terminal_size
+            body_size = len(block['bytes']) - terminal_size
+            block['body_bytes'] = bytes(block['bytes'][:body_size]).hex()
+        else:
+            block['terminator'] = None
+            block['terminator_size'] = 0
+            block['body_bytes'] = bytes(block['bytes']).hex()
         block['bytes'] = bytes(block['bytes']).hex()
     return {'file': str(path), 'instructions': len(instructions),
             'blocks': blocks, 'basic_blocks': len(blocks)}

@@ -18,7 +18,7 @@ def run(adapter, source, output, limit):
         for index, block in enumerate(blocks):
             binary = root / 'block.bin'
             ir = root / f'block-{index}.ll'
-            binary.write_bytes(bytes.fromhex(block['bytes']))
+            binary.write_bytes(bytes.fromhex(block.get('body_bytes', block['bytes'])))
             address = block['address']
             process = subprocess.run(
                 [str(adapter), address, str(binary), str(ir), f'block_{index}'],
@@ -31,6 +31,7 @@ def run(adapter, source, output, limit):
                     result['errors'].append({
                         'index': index, 'address': address,
                         'size': block['size'],
+                        'terminator': block.get('terminator'),
                         'message': (process.stdout + process.stderr).strip()[-400:],
                     })
     output.write_text(json.dumps(result, indent=2) + '\n')
