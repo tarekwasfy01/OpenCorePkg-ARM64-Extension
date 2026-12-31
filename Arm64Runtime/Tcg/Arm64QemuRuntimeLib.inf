@@ -20,6 +20,7 @@
   GuestVirtualMemory.c
   Mmu/Stage1.c
   Exceptions/El1.c
+  ../Platform/Timer/GenericTimer.c
   BlockIndex.c
   Qemu/Decode/A64Decode.c
   Qemu/Port/Runtime/ProbeDecode.c

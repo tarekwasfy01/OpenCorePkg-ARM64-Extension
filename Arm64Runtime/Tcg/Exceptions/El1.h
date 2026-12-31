@@ -17,5 +17,8 @@ typedef struct {
 /* Handles SVC and ERET for AArch64 EL0/EL1. Returns 1 when handled,
  * 0 for an unsupported instruction or execution state. The caller must
  * supply the address of the instruction in frame->pc. */
+/* Deliver a level-sensitive IRQ if unmasked. Returns 1 on entry, 0
+ * when masked or when the state cannot be represented. */
+int OcEl1Irq(OcEl1State *state, OcEl1Frame *frame);
 int OcEl1Step(OcEl1State *state, OcEl1Frame *frame, uint32_t instruction);
 #endif

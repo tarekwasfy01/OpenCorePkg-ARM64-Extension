@@ -108,6 +108,48 @@ Arm64TcgTestVirtualMemory (
   RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
   if (EFI_ERROR (RunStatus) || Cpu.Pc != 0x1004 || Cpu.Sp != 0xabc0 ||
       Cpu.Pstate != 0xa0000000) goto Finish;
+  // An asserted IRQ is held while masked and taken at the next block boundary.
+  Cpu.Pc = 0x1000;
+  Cpu.Sp = 0xabc0;
+  Cpu.Pstate = 0x80;
+  if (EFI_ERROR (Arm64TcgRuntimeSetIrq (Runtime, TRUE))) goto Finish;
+  ((UINT32 *)((UINT8 *)(UINTN)Ram + 0x3000))[0] = 0xd503201f; // NOP
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Cpu.Pc != 0x1004 || Exit.InstructionCount != 1) goto Finish;
+  Cpu.Pstate = 0;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitGuestException ||
+      Exit.InstructionCount != 0 || Cpu.Pc != 0x1480 ||
+      EFI_ERROR (Arm64TcgRuntimeGetEl1 (Runtime, &El1)) || El1.elr != 0x1004)
+    goto Finish;
+  if (EFI_ERROR (Arm64TcgRuntimeSetIrq (Runtime, FALSE))) goto Finish;
+  // Exercise virtual timer system registers and its IRQ through guest instructions.
+  if (EFI_ERROR (Arm64TcgRuntimeSetTimer (Runtime, 24000000))) goto Finish;
+  UINT32 TimerProgram[] = {
+    0xd53be000, // MRS X0, CNTFRQ_EL0
+    0xd51be321, // MSR CNTV_CTL_EL0, X1
+    0xd51be302, // MSR CNTV_TVAL_EL0, X2
+    0xd53be043, // MRS X3, CNTVCT_EL0
+    0xd53be324  // MRS X4, CNTV_CTL_EL0
+  };
+  Services->CopyMem ((UINT8 *)(UINTN)Ram + 0x3000, TimerProgram, sizeof (TimerProgram));
+  Cpu.Pc = 0x1000;
+  Cpu.Pstate = 0x85; // Mask IRQ while programming the timer.
+  Cpu.X[1] = 1;
+  Cpu.X[2] = 10;
+  for (UINTN Index = 0; Index < 4; ++Index) {
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+  }
+  if (Cpu.X[0] != 24000000 || Cpu.X[3] != 0 ||
+      EFI_ERROR (Arm64TcgRuntimeAdvanceTimer (Runtime, 10))) goto Finish;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Cpu.X[4] != 5) goto Finish;
+  Cpu.Pstate = 5;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitGuestException ||
+      Cpu.Pc != 0x1280) goto Finish;
+  if (EFI_ERROR (Arm64TcgRuntimeSetTimer (Runtime, 0))) goto Finish;
   // Execute HVC in the guest, then route its syndrome to the device bridge.
   ((UINT32 *)((UINT8 *)(UINTN)Ram + 0x3000))[0] = 0xd409e862; // HVC #0x4f43
   Cpu.Pc = 0x1000;

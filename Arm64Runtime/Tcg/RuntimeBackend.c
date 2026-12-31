@@ -28,6 +28,9 @@ struct ARM64_TCG_RUNTIME {
   BOOLEAN                    HasLower;
   BOOLEAN                    HasUpper;
   BOOLEAN                    HasEl1;
+  BOOLEAN                    IrqAsserted;
+  BOOLEAN                    HasTimer;
+  OcGenericTimer             Timer;
   OcEl1State                 El1;
   ARM64_TCG_STATS            Stats;
 #ifdef OC_ARM64_QEMU_TCG
@@ -139,6 +142,45 @@ Arm64TcgRuntimeGetEl1 (
 
 EFI_STATUS
 EFIAPI
+Arm64TcgRuntimeSetTimer (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN UINT32                 Frequency
+  )
+{
+  if (Runtime == NULL) return EFI_INVALID_PARAMETER;
+  Runtime->HasTimer = Frequency != 0;
+  if (Frequency != 0) OcTimerInit (&Runtime->Timer, Frequency);
+  return EFI_SUCCESS;
+}
+
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeAdvanceTimer (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN UINT64                 Ticks
+  )
+{
+  if (Runtime == NULL) return EFI_INVALID_PARAMETER;
+  if (!Runtime->HasTimer) return EFI_NOT_READY;
+  OcTimerAdvance (&Runtime->Timer, Ticks);
+  return EFI_SUCCESS;
+}
+
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetIrq (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN BOOLEAN               Asserted
+  )
+{
+  if (Runtime == NULL) return EFI_INVALID_PARAMETER;
+  if (!Runtime->HasEl1) return EFI_NOT_READY;
+  Runtime->IrqAsserted = Asserted;
+  return EFI_SUCCESS;
+}
+
+EFI_STATUS
+EFIAPI
 Arm64TcgRuntimeGetStats (
   IN CONST ARM64_TCG_RUNTIME *Runtime,
   OUT ARM64_TCG_STATS        *Stats
@@ -216,6 +258,18 @@ Arm64TcgRuntimeRunBlock (
     return EFI_SUCCESS;
   }
 
+  if (Runtime->HasEl1 && (Runtime->IrqAsserted || (Runtime->HasTimer && OcTimerIrq (&Runtime->Timer)))) {
+    OcEl1Frame Frame = { Cpu->Sp, Cpu->Pc, Cpu->Pstate };
+    if (OcEl1Irq (&Runtime->El1, &Frame)) {
+      Cpu->Sp = Frame.sp;
+      Cpu->Pc = Frame.pc;
+      Cpu->Pstate = Frame.pstate;
+      Exit->Reason = Arm64TcgExitGuestException;
+      Exit->Pc = Cpu->Pc;
+      return EFI_SUCCESS;
+    }
+  }
+
   Limit = MaxInstructions < OC_QEMU_STRAIGHT_MAX_INSTRUCTIONS
           ? MaxInstructions : OC_QEMU_STRAIGHT_MAX_INSTRUCTIONS;
   Count = 0;
@@ -236,6 +290,28 @@ Arm64TcgRuntimeRunBlock (
 
     Instructions[Count] = (UINT32)Bytes[0] | ((UINT32)Bytes[1] << 8) |
                           ((UINT32)Bytes[2] << 16) | ((UINT32)Bytes[3] << 24);
+    // The timer is exposed only to privileged AArch64 code in this model.
+    if (Runtime->HasTimer && (((Cpu->Pstate & 15) == 4) || ((Cpu->Pstate & 15) == 5))) {
+      UINT32 Op = Instructions[Count] & 0xffffffe0U;
+      BOOLEAN TimerOp = (Op == 0xd53be000U) || (Op == 0xd53be040U) ||
+                        (Op == 0xd53be300U) || (Op == 0xd53be320U) ||
+                        (Op == 0xd53be340U) || (Op == 0xd51be300U) ||
+                        (Op == 0xd51be320U) || (Op == 0xd51be340U);
+      if (TimerOp) {
+        if (Count != 0) break;
+        UINT32 Rt = Instructions[0] & 31;
+        UINT64 Value = Rt == 31 ? 0 : Cpu->X[Rt];
+        OcTimerSystemRegister (&Runtime->Timer, Instructions[0], &Value);
+        if ((Op & 0xff000000U) == 0xd5000000U && (Op & 0x00200000U) && Rt != 31) {
+          Cpu->X[Rt] = Value;
+        }
+        Cpu->Pc += 4;
+        Exit->InstructionCount = 1;
+        Exit->Pc = Cpu->Pc;
+        Exit->Reason = Arm64TcgExitBlockComplete;
+        return EFI_SUCCESS;
+      }
+    }
     // Exception instructions terminate the current block. They are handled
     // only after prior instructions have committed their state.
     // HVC is intercepted by the host. No guest EL2 is provided.

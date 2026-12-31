@@ -47,3 +47,7 @@ This model does not provide a guest EL2, asynchronous interrupts, abort
 vector entry, all PSTATE fields or system register instructions. HVC is
 a host interception and the bridge dispatch is explicitly performed by
 the caller. The test does not establish a macOS boot path.
+
+The EL1 model also accepts a level-sensitive external IRQ at block
+boundaries. It respects the IRQ mask and selects the corresponding vector.
+The [virtual timer](../../Platform/Timer/README.md) can assert the IRQ.

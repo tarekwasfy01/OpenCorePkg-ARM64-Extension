@@ -22,6 +22,20 @@ int main(void)
         assert(OcEl1Step(&s, &f, 0xd69f03e0));
         assert(f.pc == 0x1004 && f.sp == 0xb000 && f.pstate == saved);
     }
+    for (unsigned mode = 0; mode <= 5; mode++) {
+        if (mode != 0 && mode != 4 && mode != 5) continue;
+        OcEl1State irq = { .vbar = 0x8000, .sp_el1 = 0x9000, .esr = 123 };
+        OcEl1Frame frame = { .sp = 0xb000, .pc = 0x1000, .pstate = 0xa0000080 | mode };
+        assert(!OcEl1Irq(&irq, &frame));
+        frame.pstate &= ~UINT64_C(0x80);
+        uint64_t saved = frame.pstate;
+        assert(OcEl1Irq(&irq, &frame));
+        assert(frame.pc == 0x8000 + (mode == 0 ? 0x480 : mode == 4 ? 0x80 : 0x280));
+        assert(irq.elr == 0x1000 && irq.spsr == saved && irq.esr == 123);
+        assert(!OcEl1Irq(&irq, &frame));
+        assert(OcEl1Step(&irq, &frame, 0xd69f03e0));
+        assert(frame.pc == 0x1000 && frame.sp == 0xb000 && frame.pstate == saved);
+    }
     OcEl1State s = { .vbar = 1 }, original;
     OcEl1Frame f = { .sp = 1, .pc = 4, .pstate = 0 }, before;
     memcpy(&original, &s, sizeof(s)); memcpy(&before, &f, sizeof(f));

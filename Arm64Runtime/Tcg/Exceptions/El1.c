@@ -14,6 +14,23 @@ static int ModeValid(uint64_t mode)
     return mode == 0 || mode == 4 || mode == 5;
 }
 
+int OcEl1Irq(OcEl1State *s, OcEl1Frame *f)
+{
+    if (!s || !f || (s->vbar & 0x7ff)) return 0;
+    uint64_t mode = f->pstate & MODE_MASK;
+    if (!ModeValid(mode) || (f->pstate & ~SUPPORTED_PSTATE) ||
+        (f->pstate & (UINT64_C(1) << 7))) return 0;
+    uint64_t vector = mode == 0 ? 0x480 : mode == 4 ? 0x80 : 0x280;
+    if (mode == 5) s->sp_el1 = f->sp;
+    else s->sp_el0 = f->sp;
+    s->elr = f->pc; /* IRQ is taken before the next instruction. */
+    s->spsr = f->pstate;
+    f->sp = s->sp_el1;
+    f->pc = s->vbar + vector;
+    f->pstate = (f->pstate & ~MODE_MASK) | DAIF_MASK | 5;
+    return 1;
+}
+
 int OcEl1Step(OcEl1State *s, OcEl1Frame *f, uint32_t insn)
 {
     if (!s || !f) return 0;

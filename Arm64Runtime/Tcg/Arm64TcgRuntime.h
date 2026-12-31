@@ -13,6 +13,7 @@
 #include <Uefi.h>
 #include "Mmu/Stage1.h"
 #include "Exceptions/El1.h"
+#include "../Platform/Timer/GenericTimer.h"
 
 #define ARM64_TCG_RUNTIME_ABI_VERSION  1U
 #define ARM64_TCG_DEFAULT_BLOCK_LIMIT  256U
@@ -138,6 +139,31 @@ EFIAPI
 Arm64TcgRuntimeGetEl1 (
   IN CONST ARM64_TCG_RUNTIME *Runtime,
   OUT OcEl1State             *State
+  );
+
+/** Configure the virtual generic timer. Zero frequency disables it. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetTimer (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN UINT32                 Frequency
+  );
+
+/** Advance the virtual counter by machine-supplied ticks. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeAdvanceTimer (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN UINT64                 Ticks
+  );
+
+/** Set the external IRQ line. A pending level is sampled at block entry.
+  The device must deassert the line after its interrupt is acknowledged. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetIrq (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN BOOLEAN               Asserted
   );
 
 typedef struct {
