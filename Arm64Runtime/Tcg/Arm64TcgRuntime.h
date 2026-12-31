@@ -140,6 +140,20 @@ Arm64TcgRuntimeGetEl1 (
   OUT OcEl1State             *State
   );
 
+typedef struct {
+  UINT64 Translations;
+  UINT64 CacheHits;
+  UINT64 CacheMisses;
+} ARM64_TCG_STATS;
+
+/** Read runtime counters. Only translated blocks contribute to these counts. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeGetStats (
+  IN CONST ARM64_TCG_RUNTIME *Runtime,
+  OUT ARM64_TCG_STATS        *Stats
+  );
+
 /**
   Destroy a runtime and release its JIT pages.
 

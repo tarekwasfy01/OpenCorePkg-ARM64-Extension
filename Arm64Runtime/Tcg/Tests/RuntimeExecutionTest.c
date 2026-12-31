@@ -305,6 +305,20 @@ Arm64TcgTestRuntimeExecution (
   }
 
 #ifdef OC_ARM64_QEMU_TCG
+  {
+    ARM64_TCG_STATS Before, After;
+    Cpu.Pc = 0;
+    Replacement = 0xd28000e0; // MOVZ X0, #7
+    Services->CopyMem ((VOID *)(UINTN)Ram, &Replacement, sizeof (Replacement));
+    if (EFI_ERROR (Arm64TcgRuntimeGetStats (Runtime, &Before))) goto Finish;
+    Status = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (Status)) goto Finish;
+    Cpu.Pc = 0;
+    Status = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (Status) || EFI_ERROR (Arm64TcgRuntimeGetStats (Runtime, &After)) ||
+        After.CacheHits <= Before.CacheHits || After.Translations > Before.Translations + 1)
+      goto Finish;
+  }
   // PC-relative instructions use the guest PC, including negative offsets.
   Replacement = 0x10ffffe6; // ADR X6, PC - 4
   Services->CopyMem ((VOID *)(UINTN)Ram, &Replacement, sizeof (Replacement));

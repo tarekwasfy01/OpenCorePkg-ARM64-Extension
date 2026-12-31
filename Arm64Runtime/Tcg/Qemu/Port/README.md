@@ -77,8 +77,9 @@ system-mode CPU state or provide boot services after ExitBootServices.
 
 `QemuTcgLib.inf` builds the QEMU backend with CLANGPDB for X64.
 `Arm64QemuRuntimeLib.inf` uses it for the public runtime API. The runtime
-currently regenerates one block per call and switches code pages between
-writable and executable. It supports one owner at a time. Stage-1 mappings
+caches the most recent block by its instruction bytes. Cache misses switch
+code pages between writable and executable. The runtime exposes translation,
+hit and miss counters through `Arm64TcgRuntimeGetStats`. It supports one owner at a time. Stage-1 mappings
 are resolved before each memory instruction. SVC/ERET and intercepted HVC
 are handled by the restricted EL1 model.
 

@@ -29,6 +29,12 @@ struct ARM64_TCG_RUNTIME {
   BOOLEAN                    HasUpper;
   BOOLEAN                    HasEl1;
   OcEl1State                 El1;
+  ARM64_TCG_STATS            Stats;
+#ifdef OC_ARM64_QEMU_TCG
+  UINT32                     CachedWords[OC_QEMU_STRAIGHT_MAX_INSTRUCTIONS];
+  UINTN                      CachedCount;
+  BOOLEAN                    CacheValid;
+#endif
 };
 
 EFI_STATUS
@@ -130,6 +136,18 @@ Arm64TcgRuntimeGetEl1 (
   *State = Runtime->El1;
   return EFI_SUCCESS;
   }
+
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeGetStats (
+  IN CONST ARM64_TCG_RUNTIME *Runtime,
+  OUT ARM64_TCG_STATS        *Stats
+  )
+{
+  if ((Runtime == NULL) || (Stats == NULL)) return EFI_INVALID_PARAMETER;
+  *Stats = Runtime->Stats;
+  return EFI_SUCCESS;
+}
 
 /* Resolve a fetch or data access using the selected translation regime. */
 STATIC EFI_STATUS
@@ -322,19 +340,39 @@ Arm64TcgRuntimeRunBlock (
     }
   }
 
+#ifdef OC_ARM64_QEMU_TCG
+  // The generated code is position-independent with respect to the guest PC.
+  // Compare instruction bytes on every call, including after guest writes.
+  BOOLEAN Hit = Runtime->CacheValid && Runtime->CachedCount == Count;
+  for (UINTN Index = 0; Hit && Index < Count; ++Index) {
+    if (Runtime->CachedWords[Index] != Instructions[Index]) Hit = FALSE;
+  }
+  if (Hit) {
+    ++Runtime->Stats.CacheHits;
+  } else {
+    ++Runtime->Stats.CacheMisses;
+    Runtime->CacheValid = FALSE;
+    Status = Arm64X64JitCodePagesMakeWritable (&Runtime->Code);
+    if (EFI_ERROR (Status)) return Status;
+    OcTcgProbeResetBlocks ();
+    if (OcTcgProbePrepare ((VOID *)(UINTN)Runtime->Code.Base,
+                            Runtime->Code.PageCount << EFI_PAGE_SHIFT,
+                            Instructions, Count, 0) <= 0) {
+      return EFI_OUT_OF_RESOURCES;
+    }
+    Status = Arm64X64JitCodePagesMakeExecutable (&Runtime->Code);
+    if (EFI_ERROR (Status)) return Status;
+    gBS->CopyMem (Runtime->CachedWords, Instructions, Count * sizeof (UINT32));
+    Runtime->CachedCount = Count;
+    Runtime->CacheValid = TRUE;
+    ++Runtime->Stats.Translations;
+  }
+#else
   Status = Arm64X64JitCodePagesMakeWritable (&Runtime->Code);
   if (EFI_ERROR (Status)) {
     return Status;
   }
 
-#ifdef OC_ARM64_QEMU_TCG
-  OcTcgProbeResetBlocks ();
-  if (OcTcgProbePrepare ((VOID *)(UINTN)Runtime->Code.Base,
-                         Runtime->Code.PageCount << EFI_PAGE_SHIFT,
-                         Instructions, Count, 0) <= 0) {
-    return EFI_OUT_OF_RESOURCES;
-  }
-#else
   if (MemoryBlock) {
     Status = OcQemuEmitMemory (
                Instructions[0], (UINT8 *)(UINTN)Runtime->Code.Base,
@@ -350,11 +388,14 @@ Arm64TcgRuntimeRunBlock (
     return Status;
   }
 
-#endif
   Status = Arm64X64JitCodePagesMakeExecutable (&Runtime->Code);
   if (EFI_ERROR (Status)) {
     return Status;
   }
+
+  ++Runtime->Stats.Translations;
+  ++Runtime->Stats.CacheMisses;
+#endif
 
   // x86 instruction and data caches are coherent.
 #ifdef OC_ARM64_QEMU_TCG
