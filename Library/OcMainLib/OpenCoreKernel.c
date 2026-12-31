@@ -61,6 +61,28 @@ OcKernelLoadAndReserveKext (
 
 #ifdef MACHO_LIB_ACCEPT_ARM64
 STATIC
+BOOLEAN
+OcKernelIsArm64eKextImage (
+  IN CONST UINT8  *ImageData,
+  IN UINT32       ImageDataSize
+  )
+{
+  UINT32 CpuType;
+  UINT32 CpuSubtype;
+
+  if ((ImageData == NULL) || (ImageDataSize < 12)) {
+    return FALSE;
+  }
+  if (ReadUnaligned32 ((VOID *)ImageData) != MACH_HEADER_64_SIGNATURE) {
+    return FALSE;
+  }
+  CpuType    = ReadUnaligned32 ((VOID *)(ImageData + 4));
+  CpuSubtype = ReadUnaligned32 ((VOID *)(ImageData + 8));
+  // arm64e uses subtype 2 with optional capability bits in the high byte.
+  return (CpuType == MachCpuTypeArm64) && ((CpuSubtype & 0xFF) == 2);
+}
+
+STATIC
 VOID
 OcKernelPreflightAotKexts (
   IN OC_STORAGE_CONTEXT  *Storage,
@@ -105,17 +127,20 @@ OcKernelPreflightAotKexts (
     DEBUG ((
       Probe.Enabled && (NumReservedKexts != 0)
         && (Probe.ImageData != NULL) && (Probe.PlistData != NULL)
+        && OcKernelIsArm64eKextImage (Probe.ImageData, Probe.ImageDataSize)
         ? DEBUG_INFO : DEBUG_WARN,
       "OC: AOT Kernel/Add preflight %a (%a) - %a\n",
       OC_BLOB_GET (&Probe.BundlePath),
       OC_BLOB_GET (&Probe.Comment),
       Probe.Enabled && (NumReservedKexts != 0)
         && (Probe.ImageData != NULL) && (Probe.PlistData != NULL)
+        && OcKernelIsArm64eKextImage (Probe.ImageData, Probe.ImageDataSize)
         ? "accepted" : "rejected"
       ));
 
     if (!Probe.Enabled || (NumReservedKexts == 0)
-      || (Probe.ImageData == NULL) || (Probe.PlistData == NULL)) {
+      || (Probe.ImageData == NULL) || (Probe.PlistData == NULL)
+      || !OcKernelIsArm64eKextImage (Probe.ImageData, Probe.ImageDataSize)) {
       // Do not let the normal injection pass retry a failed AOT handoff.
       Entry->Enabled = FALSE;
     }
