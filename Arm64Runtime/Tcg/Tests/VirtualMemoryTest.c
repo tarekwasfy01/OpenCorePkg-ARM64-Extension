@@ -203,7 +203,7 @@ Arm64TcgTestVirtualMemory (
   if (DoorbellCalls != 2 || Cpu.X[2] != 0 ||
       EFI_ERROR (Arm64TcgRuntimeSetMmio (Runtime, NULL))) goto Finish;
   // Route the virtual timer through the GIC and acknowledge it from EL1.
-  OcGicV3 Gic;
+  STATIC OcGicV3 Gic; // Keep the interrupt model off the small EFI test stack.
   OcGicInit (&Gic);
   OcMmioBus GicBus;
   OcMmioInit (&GicBus);
