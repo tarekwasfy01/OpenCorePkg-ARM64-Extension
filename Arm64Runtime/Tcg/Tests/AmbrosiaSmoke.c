@@ -5,6 +5,8 @@
 **/
 #include <Uefi.h>
 #include <Protocol/SimpleFileSystem.h>
+#include <Protocol/BlockIo.h>
+#include <Protocol/DevicePath.h>
 #include "../Arm64TcgRuntime.h"
 #include "../GuestMemory.h"
 
@@ -53,6 +55,7 @@ SmokeClock (VOID *Context)
 }
 
 /* Optional raw disk on the EFI test volume. The file stays open during the probe. */
+#ifndef OC_AMBROSIA_BLOCK
 STATIC EFI_FILE_PROTOCOL *
 OpenSmokeDisk (EFI_BOOT_SERVICES *Bs)
 {
@@ -72,18 +75,85 @@ OpenSmokeDisk (EFI_BOOT_SERVICES *Bs)
   Bs->FreePool (Handles);
   return File;
 }
+#endif
 
 typedef struct {
   ARM64_TCG_RUNTIME_CONFIG *Config;
   EFI_FILE_PROTOCOL *Disk;
+  EFI_BLOCK_IO_PROTOCOL *Block;
+  EFI_BOOT_SERVICES *Bs;
+  VOID *Bounce;
+  UINTN BouncePages;
 } SmokeDiskContext;
+
+#ifdef OC_AMBROSIA_BLOCK
+/* Select the largest whole disk in the isolated QEMU test machine.
+   The raw test image is attached read only by run-efi.sh. */
+STATIC VOID
+OpenSmokeBlock (SmokeDiskContext *State)
+{
+  EFI_GUID Guid = EFI_BLOCK_IO_PROTOCOL_GUID;
+  EFI_GUID PathGuid = EFI_DEVICE_PATH_PROTOCOL_GUID;
+  EFI_HANDLE *Handles = NULL;
+  UINTN Count = 0;
+  UINT64 Best = 0;
+  EFI_BOOT_SERVICES *Bs = State->Bs;
+  if (EFI_ERROR (Bs->LocateHandleBuffer (ByProtocol, &Guid, NULL, &Count, &Handles))) return;
+  for (UINTN I = 0; I < Count; ++I) {
+    EFI_BLOCK_IO_PROTOCOL *Block;
+    if (EFI_ERROR (Bs->HandleProtocol (Handles[I], &Guid, (VOID **)&Block))) continue;
+    EFI_DEVICE_PATH_PROTOCOL *Path;
+    BOOLEAN Scsi = FALSE;
+    if (EFI_ERROR (Bs->HandleProtocol (Handles[I], &PathGuid, (VOID **)&Path))) continue;
+    UINT8 *Node = (UINT8 *)Path;
+    for (UINTN Bytes = 0; Bytes < 4096;) {
+      UINTN Len = Node[2] | ((UINTN)Node[3] << 8);
+      if (Len < 4 || Len > 4096 - Bytes || Node[0] == 0x7f) break;
+      if (Node[0] == 3 && Node[1] == 2) Scsi = TRUE;
+      Node += Len; Bytes += Len;
+    }
+    if (!Scsi) continue;
+    EFI_BLOCK_IO_MEDIA *Media = Block->Media;
+    if (!Media->MediaPresent || Media->LogicalPartition || !Media->BlockSize ||
+        Media->BlockSize > 65536 || Media->IoAlign > EFI_PAGE_SIZE) continue;
+    UINT64 Size = (Media->LastBlock + 1) * (UINT64)Media->BlockSize;
+    if (Size > Best) { Best = Size; State->Block = Block; }
+  }
+  Bs->FreePool (Handles);
+  if (State->Block) {
+    State->BouncePages = (State->Block->Media->BlockSize + EFI_PAGE_SIZE - 1) / EFI_PAGE_SIZE;
+    EFI_PHYSICAL_ADDRESS Address = 0;
+    if (EFI_ERROR (Bs->AllocatePages (AllocateAnyPages, EfiLoaderData, State->BouncePages, &Address)))
+      State->Block = NULL;
+    else State->Bounce = (VOID *)(UINTN)Address;
+  }
+}
+
+#endif
 
 STATIC int
 ReadSmokeDisk (VOID *Context, unsigned Disk, UINT64 Offset, VOID *Buffer, size_t Length)
 {
   SmokeDiskContext *State = Context;
   UINTN Size = Length;
-  if (Disk != 0 || !State->Disk) return 0;
+  if (Disk != 0) return 0;
+  if (State->Block) {
+    EFI_BLOCK_IO_MEDIA *Media = State->Block->Media;
+    UINTN BlockSize = Media->BlockSize;
+    UINT8 *Out = Buffer;
+    while (Length) {
+      UINT64 Lba = Offset / BlockSize;
+      UINTN Start = (UINTN)(Offset % BlockSize);
+      UINTN Part = BlockSize - Start;
+      if (Part > Length) Part = Length;
+      if (Lba > Media->LastBlock ||
+          EFI_ERROR (State->Block->ReadBlocks (State->Block, Media->MediaId, Lba, BlockSize, State->Bounce))) return 0;
+      State->Bs->CopyMem (Out, (UINT8 *)State->Bounce + Start, Part);
+      Out += Part; Offset += Part; Length -= Part;
+    }
+    return 1;
+  }
+  if (!State->Disk) return 0;
   if (EFI_ERROR (State->Disk->SetPosition (State->Disk, Offset))) return 0;
   if (EFI_ERROR (State->Disk->Read (State->Disk, &Size, Buffer))) return 0;
   return Size == Length;
@@ -118,12 +188,16 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   STATIC SmokeSerial Serial;
   SystemTable->BootServices->SetMem (&Serial, sizeof (Serial), 0);
   OcAvpRtc Rtc = { SmokeClock, &GuestMicros, 0, 0 };
-  SmokeDiskContext Disk = { &Config, NULL };
+  SmokeDiskContext Disk = { &Config, NULL, NULL, Bs, NULL, 0 };
   OcBdif Bdif = { ResolveDma, ReadSmokeDisk, &Disk };
   UINT32 Word = 0;
   VOID *Bytes;
+#ifdef OC_AMBROSIA_BLOCK
+  OpenSmokeBlock (&Disk);
+#else
   Disk.Disk = OpenSmokeDisk (Bs);
-  if (Disk.Disk) RamPages = 16384;
+#endif
+  if (Disk.Disk || Disk.Block) RamPages = (UINTN)OC_AMBROSIA_RAM_MIB * 256;
   Status = Bs->AllocatePages (AllocateAnyPages, EfiLoaderData, RamPages, &Ram);
   if (EFI_ERROR (Status)) goto Finish;
   Status = Bs->AllocatePages (AllocateAnyPages, EfiLoaderData, 256, &Firmware);
@@ -180,7 +254,7 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   Cpu.Pstate = 0x3c5;
   Bs->SetMem (&Exit, sizeof (Exit), 0);
   Start = ReadTsc ();
-  for (; Steps < 65536; ++Steps) {
+  for (; Steps < OC_AMBROSIA_STEPS; ++Steps) {
     GuestMicros++;
     Arm64TcgRuntimeAdvanceTimer (Runtime, 1);
     Status = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
@@ -214,6 +288,7 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   // A diagnostic stop is expected while the instruction set remains partial.
 Finish:
   if (Disk.Disk) Disk.Disk->Close (Disk.Disk);
+  if (Disk.Bounce) Bs->FreePages ((EFI_PHYSICAL_ADDRESS)(UINTN)Disk.Bounce, Disk.BouncePages);
   if (Runtime != NULL) Arm64TcgRuntimeDestroy (&Runtime);
   if (ConfigPage) Bs->FreePages (ConfigPage, 16);
   if (Firmware) Bs->FreePages (Firmware, 256);

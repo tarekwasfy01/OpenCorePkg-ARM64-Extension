@@ -17,9 +17,21 @@ set --
 if [ -n "${OC_QEMU_TCG_LIBRARY:-}" ]; then
   set -- -DOC_ARM64_QEMU_TCG
 fi
+# Bound numeric values before passing them to the compiler.
+probe_ram_mib=${OC_AMBROSIA_RAM_MIB:-64}
+probe_steps=${OC_AMBROSIA_STEPS:-65536}
+case "$probe_ram_mib:$probe_steps" in
+  *[!0-9:]*|:*|*:) echo "Invalid Ambrosia resource limits" >&2; exit 1 ;;
+esac
+if [ "$probe_ram_mib" -lt 1 ] || [ "$probe_ram_mib" -gt 8192 ] ||
+   [ "$probe_steps" -lt 1 ] || [ "$probe_steps" -gt 100000000 ]; then
+  echo "Ambrosia resource limits out of range" >&2
+  exit 1
+fi
 if [ -n "${OC_AMBROSIA_FIRMWARE:-}" ]; then
   python3 "$repo_root/Arm64Runtime/Tcg/Tests/PrepareAmbrosia.py" "$OC_AMBROSIA_FIRMWARE" "$tmp_root/AmbrosiaFixture.h"
-  set -- "$@" -DOC_AMBROSIA_SMOKE -I"$tmp_root"
+  if [ -n "${OC_AMBROSIA_DISK:-}" ]; then set -- "$@" -DOC_AMBROSIA_BLOCK; fi
+  set -- "$@" -DOC_AMBROSIA_SMOKE -I"$tmp_root" "-DOC_AMBROSIA_RAM_MIB=$probe_ram_mib" "-DOC_AMBROSIA_STEPS=$probe_steps"
 fi
 if [ -n "${TCG_CAPTURE_LOG:-}" ]; then
   python3 "$repo_root/Arm64Runtime/Tcg/Tests/CaptureTcgBlock.py" "$TCG_CAPTURE_LOG" \
@@ -89,9 +101,6 @@ fi
   "$tmp_root/AbiCompileTest.obj" \
   "$tmp_root/JitCodePagesTestEfi.obj"
 
-if [ -n "${OC_AMBROSIA_DISK:-}" ]; then
-  cp "$OC_AMBROSIA_DISK" "$tmp_root/esp/root.img"
-fi
 
 cp "$firmware_root/edk2-i386-vars.fd" "$tmp_root/vars.fd"
 python3 - "$tmp_root/vars.fd" <<'PY'
@@ -104,11 +113,17 @@ if len(data) < 512 * 1024:
     path.write_bytes(data + (b"\xff" * (512 * 1024 - len(data))))
 PY
 
+set --
+if [ -n "${OC_AMBROSIA_DISK:-}" ]; then
+  [ -f "$OC_AMBROSIA_DISK" ] || { echo "Disk image not found" >&2; exit 1; }
+  set -- -device virtio-scsi-pci,id=smokescsi -drive "if=none,id=smokedisk,format=raw,readonly=on,file=$OC_AMBROSIA_DISK" -device scsi-hd,drive=smokedisk,bus=smokescsi.0
+fi
+
 "$qemu" -L "$firmware_root" -M q35 -accel tcg -m "${OC_EFI_VM_MEMORY:-256}" \
   -display none -monitor none -serial "file:$console_log" \
   -drive "if=pflash,format=raw,readonly=on,file=$firmware_root/edk2-x86_64-code.fd" \
   -drive "if=pflash,format=raw,file=$tmp_root/vars.fd" \
-  -drive "format=raw,file=fat:rw:$tmp_root/esp" \
+  -drive "format=raw,file=fat:rw:$tmp_root/esp" "$@" \
   >"$tmp_root/qemu.log" 2>&1 &
 qemu_pid=$!
 

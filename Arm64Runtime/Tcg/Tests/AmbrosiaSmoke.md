@@ -5,9 +5,12 @@ The firmware must be supplied with `OC_AMBROSIA_FIRMWARE`. The QEMU TCG
 libraries must be provided as described by the test script.
 
 Set `OC_AMBROSIA_DISK` to a local raw disk image to expose it as the root
-BDIF disk. The script copies the image to the temporary EFI test volume.
+BDIF disk. The script attaches the image as a read-only QEMU SCSI disk. The probe selects
+the largest whole disk with a SCSI device path. QEMU opens the image read only.
 Set `OC_EFI_VM_MEMORY=512` for the disk probe. With a disk attached the
-probe allocates 64 MiB of guest RAM. The image is opened read only.
+probe allocates 64 MiB of guest RAM by default. Set `OC_AMBROSIA_RAM_MIB`
+to change this allocation and `OC_EFI_VM_MEMORY` to fit the guest allocation
+and EFI overhead. Set `OC_AMBROSIA_STEPS` to change the instruction limit. The image is opened read only.
 
 The probe captures the first 1023 serial bytes and stops at a wait instruction,
 an unsupported operation, or the instruction limit. Its PASS marker means
