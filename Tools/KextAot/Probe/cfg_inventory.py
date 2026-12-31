@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build a conservative direct-control-flow inventory for a Mach-O kext."""
 import argparse
+import collections
 import json
 from pathlib import Path
 import re
@@ -35,6 +36,7 @@ def inventory(path):
     indirect_branches = 0
     calls = 0
     returns = 0
+    opcode_counts = collections.Counter(mnemonic for _, mnemonic, _ in instructions)
     for index, (address, mnemonic, text) in enumerate(instructions):
         is_conditional = mnemonic.startswith('j') and mnemonic not in ('jmp',)
         is_jump = mnemonic == 'jmp' or is_conditional
@@ -68,6 +70,7 @@ def inventory(path):
         'indirect_branches': indirect_branches,
         'calls': calls,
         'returns': returns,
+        'opcode_counts': dict(sorted(opcode_counts.items())),
         'entry_addresses': [hex(a) for a in sorted(blocks)],
     }
 
