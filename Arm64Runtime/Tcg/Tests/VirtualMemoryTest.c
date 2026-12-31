@@ -3,6 +3,7 @@
   SPDX-License-Identifier: GPL-2.0-or-later
 **/
 #include "../GuestVirtualMemory.h"
+#include "../GuestMemory.h"
 #include "../../Bridge/Arm64HostBridge.h"
 #include "../../Platform/Mmio/VmappleDoorbell.h"
 #include "../../Efi/Console.h"
@@ -388,6 +389,37 @@ Arm64TcgTestVirtualMemory (
       *(UINT64 *)(RamBytes + 0x3900) != OC_EFI_DESCRIPTOR_SIZE) goto Finish;
   RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
   if (EFI_ERROR (RunStatus) || Cpu.Pc != 0x340c) goto Finish;
+  // VMApple-style physical RAM at 4 GiB, including page-table walks.
+  if (EFI_ERROR (Arm64TcgRuntimeDestroy (&Runtime))) goto Finish;
+  Memory.GuestRamBase = 0x100000000ULL;
+  if (EFI_ERROR (Arm64TcgRuntimeCreate (&Memory, &Runtime))) goto Finish;
+  Services->SetMem (Tables, 3 * EFI_PAGE_SIZE, 0);
+  Tables[0] = Memory.GuestRamBase + 0x1000 + 3;
+  Tables[0x1000 / 8] = Memory.GuestRamBase + 0x2000 + 3;
+  Tables[0x2000 / 8 + 1] = Memory.GuestRamBase + 0x3000 + 3 + (1 << 10);
+  CONST UINT32 BaseProgram[] = { 0xf9000002, 0xf9400001 }; // STR X2, [X0]; LDR X1, [X0]
+  Services->CopyMem (RamBytes + 0x3000, (VOID *)BaseProgram, sizeof (BaseProgram));
+  Cpu.Pc = Memory.GuestRamBase + 0x3000;
+  Cpu.X[0] = Memory.GuestRamBase + 0x4000;
+  Cpu.X[2] = 0x12345678;
+  for (UINTN Index = 0; Index < 2; ++Index) {
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+  }
+  if (Cpu.X[1] != 0x12345678 ||
+      !EFI_ERROR (Arm64TcgResolveSpan (&Memory, Memory.GuestRamBase - 1, 1, &Resolved)) ||
+      !EFI_ERROR (Arm64TcgResolveSpan (&Memory, Memory.GuestRamBase + Memory.GuestRamSize, 1, &Resolved)))
+    goto Finish;
+  Translation.root = Memory.GuestRamBase;
+  if (EFI_ERROR (Arm64TcgResolveVirtualSpan (&Memory, &Translation, 0x1000, 4,
+                    OcS1Execute, &Resolved, &Result)) || Resolved != RamBytes + 0x3000 ||
+      EFI_ERROR (Arm64TcgRuntimeSetTranslation (Runtime, &Translation, NULL))) goto Finish;
+  Cpu.Pc = 0x1000;
+  Cpu.X[0] = 0x1004; // Store through the same virtual page.
+  Cpu.X[2] = 0xd503201f;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1 ||
+      *(UINT32 *)(RamBytes + 0x3004) != 0xd503201f) goto Finish;
   Status = EFI_SUCCESS;
 Finish:
   if (Runtime != NULL) {

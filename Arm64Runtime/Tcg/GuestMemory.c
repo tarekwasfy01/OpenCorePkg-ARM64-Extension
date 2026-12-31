@@ -25,10 +25,12 @@ Arm64TcgResolveSpan (
     return EFI_INVALID_PARAMETER;
   }
 
-  if ((Address >= Config->GuestRamSize) || (Length > Config->GuestRamSize - Address)) {
+  if ((Address < Config->GuestRamBase) ||
+      (Address - Config->GuestRamBase >= Config->GuestRamSize) ||
+      (Length > Config->GuestRamSize - (Address - Config->GuestRamBase))) {
     return EFI_BAD_BUFFER_SIZE;
   }
 
-  *HostAddress = (UINT8 *)Config->GuestRam + (UINTN)Address;
+  *HostAddress = (UINT8 *)Config->GuestRam + (UINTN)(Address - Config->GuestRamBase);
   return EFI_SUCCESS;
 }

@@ -11,10 +11,9 @@ ReadTable (void *Context, uint64_t Address, uint64_t *Value)
   CONST ARM64_TCG_RUNTIME_CONFIG *Memory = Context;
   CONST UINT8 *Bytes;
   uint64_t Data = 0;
-  if (Address > Memory->GuestRamSize || Memory->GuestRamSize - Address < 8) {
-    return 0;
-  }
-  Bytes = (CONST UINT8 *)Memory->GuestRam + (UINTN)Address;
+  VOID *Span;
+  if (EFI_ERROR (Arm64TcgResolveSpan (Memory, Address, 8, &Span))) return 0;
+  Bytes = (CONST UINT8 *)Span;
   for (UINTN Index = 0; Index < 8; ++Index) {
     Data |= (uint64_t)Bytes[Index] << (Index * 8);
   }

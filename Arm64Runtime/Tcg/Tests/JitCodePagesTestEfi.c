@@ -305,6 +305,17 @@ EfiMain (
   }
 
   Config.Reserved = 0;
+  Config.GuestRamBase = 1;
+  if (Arm64TcgValidateConfig (&Config) != EFI_INVALID_PARAMETER) {
+    Status = EFI_INVALID_PARAMETER;
+    goto Finish;
+  }
+  Config.GuestRamBase = MAX_UINT64 & ~((UINT64)EFI_PAGE_MASK);
+  if (Arm64TcgValidateConfig (&Config) != EFI_INVALID_PARAMETER) {
+    Status = EFI_INVALID_PARAMETER;
+    goto Finish;
+  }
+  Config.GuestRamBase = 0;
   Runtime = NULL;
   if ((Arm64TcgRuntimeCreate (&Config, &Runtime) != EFI_SUCCESS) ||
       (Runtime == NULL) || (Arm64TcgRuntimeDestroy (&Runtime) != EFI_SUCCESS) ||

@@ -18,7 +18,7 @@
 #include "../Platform/Mmio/Bus.h"
 #include "../Platform/Gic/GicV3.h"
 
-#define ARM64_TCG_RUNTIME_ABI_VERSION  1U
+#define ARM64_TCG_RUNTIME_ABI_VERSION  2U
 #define ARM64_TCG_DEFAULT_BLOCK_LIMIT  256U
 
 typedef struct ARM64_TCG_RUNTIME ARM64_TCG_RUNTIME;
@@ -48,6 +48,7 @@ typedef struct {
   UINT64  GuestRamSize;
   UINT32  CodeCachePageCount;
   UINT32  Reserved;
+  UINT64  GuestRamBase;  ///< Guest physical address of the first RAM byte.
 } ARM64_TCG_RUNTIME_CONFIG;
 
 typedef struct {
@@ -69,6 +70,7 @@ Arm64TcgValidateConfig (
   Create the limited boot-services translation prototype over flat guest RAM.
 
   GuestRam must remain allocated and at the same host address until Destroy.
+  GuestRamBase is the physical guest address of the window, not a host pointer.
   Its size must be page-aligned. Guest PCs and addresses are offsets into it.
   This ABI does not transfer RAM ownership. The prototype requires active EFI
   boot services and does not provide a complete AArch64 system emulator.

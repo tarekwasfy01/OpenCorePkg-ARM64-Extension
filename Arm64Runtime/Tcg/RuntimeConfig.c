@@ -23,6 +23,8 @@ Arm64TcgValidateConfig (
 
   Base = (UINTN)Config->GuestRam;
   if (((Base & EFI_PAGE_MASK) != 0) || ((Config->GuestRamSize & EFI_PAGE_MASK) != 0) ||
+      ((Config->GuestRamBase & EFI_PAGE_MASK) != 0) ||
+      (Config->GuestRamSize > MAX_UINT64 - Config->GuestRamBase) ||
       (Config->GuestRamSize > MAX_UINTN - Base)) {
     return EFI_INVALID_PARAMETER;
   }

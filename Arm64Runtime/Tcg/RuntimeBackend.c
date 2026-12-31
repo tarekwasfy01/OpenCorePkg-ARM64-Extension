@@ -703,7 +703,7 @@ Arm64TcgRuntimeRunBlock (
   gBS->CopyMem (&TcgState, Cpu, sizeof (*Cpu));
   TcgState.ram = MemoryBlock ? DataSpan : Runtime->Config.GuestRam;
   TcgState.ram_size = MemoryBlock ? (1ULL << Decoded.Width) : Runtime->Config.GuestRamSize;
-  TcgState.address_bias = MemoryBlock ? DataAddress : 0;
+  TcgState.address_bias = MemoryBlock ? DataAddress : Runtime->Config.GuestRamBase;
   OcTcgProbeExecute (&TcgState, 0);
   gBS->CopyMem (Cpu, &TcgState, sizeof (*Cpu));
   if (TcgState.fault) {
