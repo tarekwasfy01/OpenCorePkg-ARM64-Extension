@@ -29,6 +29,9 @@ struct ARM64_TCG_RUNTIME {
   BOOLEAN                    HasUpper;
   BOOLEAN                    HasEl1;
   BOOLEAN                    IrqAsserted;
+  BOOLEAN                    HasSystem;
+  BOOLEAN                    TranslationEnabled;
+  OcEl1Registers             System;
   BOOLEAN                    HasTimer;
   OcGenericTimer             Timer;
   OcEl1State                 El1;
@@ -105,6 +108,7 @@ Arm64TcgRuntimeSetTranslation (
       ((Upper != NULL) && (!OcS1ValidConfig (Upper) || (Upper->upper != 1)))) {
     return EFI_INVALID_PARAMETER;
   }
+  Runtime->TranslationEnabled = (Lower != NULL) || (Upper != NULL);
   Runtime->HasLower = Lower != NULL;
   Runtime->HasUpper = Upper != NULL;
   if (Lower != NULL) Runtime->Lower = *Lower;
@@ -139,6 +143,62 @@ Arm64TcgRuntimeGetEl1 (
   *State = Runtime->El1;
   return EFI_SUCCESS;
   }
+
+/* Derive both TTBR regions before changing the live translation state. */
+STATIC EFI_STATUS
+ApplySystem (IN OUT ARM64_TCG_RUNTIME *Runtime, IN CONST OcEl1Registers *Regs)
+{
+  OcS1Config Lower, Upper;
+  BOOLEAN HasLower = FALSE, HasUpper = FALSE;
+  if (Regs->sctlr & 1) {
+    if (!(Regs->tcr & (1ULL << 7))) {
+      if (OcS1ConfigFromRegisters (Regs->tcr, Regs->ttbr0, Regs->sctlr, 0, 0, &Lower) != OcS1Ok)
+        return EFI_UNSUPPORTED;
+      HasLower = TRUE;
+    }
+    if (!(Regs->tcr & (1ULL << 23))) {
+      if (OcS1ConfigFromRegisters (Regs->tcr, Regs->ttbr1, Regs->sctlr, 1, 0, &Upper) != OcS1Ok)
+        return EFI_UNSUPPORTED;
+      HasUpper = TRUE;
+    }
+  }
+  Runtime->System = *Regs;
+  Runtime->TranslationEnabled = !!(Regs->sctlr & 1);
+  Runtime->HasLower = HasLower;
+  Runtime->HasUpper = HasUpper;
+  if (HasLower) Runtime->Lower = Lower;
+  if (HasUpper) Runtime->Upper = Upper;
+  return EFI_SUCCESS;
+}
+
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetSystem (IN OUT ARM64_TCG_RUNTIME *Runtime,
+                        IN CONST OcEl1Registers *Registers OPTIONAL)
+{
+  EFI_STATUS Status;
+  if (Runtime == NULL) return EFI_INVALID_PARAMETER;
+  if (Registers == NULL) {
+    Runtime->HasSystem = FALSE;
+    Runtime->TranslationEnabled = FALSE;
+    Runtime->HasLower = Runtime->HasUpper = FALSE;
+    return EFI_SUCCESS;
+  }
+  if (!Runtime->HasEl1) return EFI_NOT_READY;
+  Status = ApplySystem (Runtime, Registers);
+  if (!EFI_ERROR (Status)) Runtime->HasSystem = TRUE;
+  return Status;
+}
+
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeGetSystem (IN CONST ARM64_TCG_RUNTIME *Runtime, OUT OcEl1Registers *Registers)
+{
+  if ((Runtime == NULL) || (Registers == NULL)) return EFI_INVALID_PARAMETER;
+  if (!Runtime->HasSystem) return EFI_NOT_READY;
+  *Registers = Runtime->System;
+  return EFI_SUCCESS;
+}
 
 EFI_STATUS
 EFIAPI
@@ -203,7 +263,7 @@ ResolveAccess (
 {
   CONST OcS1Config *Translation;
   OcS1Result Result;
-  if (!Runtime->HasLower && !Runtime->HasUpper) {
+  if (!Runtime->TranslationEnabled) {
     return Arm64TcgResolveSpan (&Runtime->Config, Address, Length, Span);
   }
   if ((Address >> 63) != 0) {
@@ -290,6 +350,38 @@ Arm64TcgRuntimeRunBlock (
 
     Instructions[Count] = (UINT32)Bytes[0] | ((UINT32)Bytes[1] << 8) |
                           ((UINT32)Bytes[2] << 16) | ((UINT32)Bytes[3] << 24);
+    // MRS/MSR are serialized at block boundaries. Commit register writes
+    // only after the resulting translation configuration has been validated.
+    if (Runtime->HasSystem && Runtime->HasEl1 &&
+        (((Cpu->Pstate & 15) == 4) || ((Cpu->Pstate & 15) == 5))) {
+      UINT32 Rt = Instructions[Count] & 31;
+      UINT64 Value = Rt == 31 ? 0 : Cpu->X[Rt];
+      OcEl1Registers Regs = Runtime->System;
+      OcEl1State El1 = Runtime->El1;
+      int Read = 0;
+      if (OcEl1RegisterAccess (&Regs, &El1, Instructions[Count], &Value, &Read)) {
+        if (Count != 0) break;
+        if (!Read && (El1.vbar & 0x7ff)) {
+          Exit->Reason = Arm64TcgExitUnsupportedInstruction;
+          return EFI_SUCCESS;
+        }
+        if (!Read) {
+          Status = ApplySystem (Runtime, &Regs);
+          if (EFI_ERROR (Status)) {
+            Exit->Reason = Arm64TcgExitUnsupportedInstruction;
+            return EFI_SUCCESS;
+          }
+          Runtime->El1 = El1;
+        } else if (Rt != 31) {
+          Cpu->X[Rt] = Value;
+        }
+        Cpu->Pc += 4;
+        Exit->InstructionCount = 1;
+        Exit->Pc = Cpu->Pc;
+        Exit->Reason = Arm64TcgExitBlockComplete;
+        return EFI_SUCCESS;
+      }
+    }
     // The timer is exposed only to privileged AArch64 code in this model.
     if (Runtime->HasTimer && (((Cpu->Pstate & 15) == 4) || ((Cpu->Pstate & 15) == 5))) {
       UINT32 Op = Instructions[Count] & 0xffffffe0U;

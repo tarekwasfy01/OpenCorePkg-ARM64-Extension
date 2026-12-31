@@ -13,6 +13,7 @@
 #include <Uefi.h>
 #include "Mmu/Stage1.h"
 #include "Exceptions/El1.h"
+#include "System/Registers.h"
 #include "../Platform/Timer/GenericTimer.h"
 
 #define ARM64_TCG_RUNTIME_ABI_VERSION  1U
@@ -139,6 +140,23 @@ EFIAPI
 Arm64TcgRuntimeGetEl1 (
   IN CONST ARM64_TCG_RUNTIME *Runtime,
   OUT OcEl1State             *State
+  );
+
+/** Enable EL1 system registers and derive the active stage-1 mappings.
+  The supplied register state is copied. Passing NULL disables the model. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetSystem (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN CONST OcEl1Registers *Registers OPTIONAL
+  );
+
+/** Read the current EL1 system registers. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeGetSystem (
+  IN CONST ARM64_TCG_RUNTIME *Runtime,
+  OUT OcEl1Registers        *Registers
   );
 
 /** Configure the virtual generic timer. Zero frequency disables it. */

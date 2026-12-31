@@ -171,6 +171,31 @@ Arm64TcgTestVirtualMemory (
       EFI_ERROR (Arm64HostBridgeHandleException (&Bridge, Exit.Esr, &Cpu.X[0], Cpu.X[1])) ||
       Cpu.X[0] != EFI_SUCCESS || Response->RequestId != 1 || Response->Status != EFI_SUCCESS)
     goto Finish;
+  // Configure the MMU using guest MSR instructions and fetch through it.
+  OcEl1Registers Regs;
+  Services->SetMem (&Regs, sizeof (Regs), 0);
+  if (EFI_ERROR (Arm64TcgRuntimeSetSystem (Runtime, &Regs))) goto Finish;
+  Tables[0x2000 / 8 + 3] = 0x3000 | 3 | (1 << 10);
+  UINT32 SystemProgram[] = {
+    0xd5182041, // MSR TCR_EL1, X1
+    0xd5181002, // MSR SCTLR_EL1, X2
+    0xd5381003, // MRS X3, SCTLR_EL1
+    0xd5181004  // MSR SCTLR_EL1, X4
+  };
+  Services->CopyMem ((UINT8 *)(UINTN)Ram + 0x3000, SystemProgram, sizeof (SystemProgram));
+  Cpu.Pc = 0x3000;
+  Cpu.Pstate = 5;
+  Cpu.X[1] = 25 | (16ULL << 16) | (1ULL << 23) | (2ULL << 30) | (5ULL << 32);
+  Cpu.X[2] = 1;
+  Cpu.X[4] = 0;
+  for (UINTN Index = 0; Index < 4; ++Index) {
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+  }
+  if (Cpu.X[3] != 1 || Cpu.Pc != 0x3010 ||
+      EFI_ERROR (Arm64TcgRuntimeGetSystem (Runtime, &Regs)) || Regs.sctlr != 0)
+    goto Finish;
+  if (EFI_ERROR (Arm64TcgRuntimeSetSystem (Runtime, NULL))) goto Finish;
   if (EFI_ERROR (Arm64TcgRuntimeSetEl1 (Runtime, NULL)) ||
       EFI_ERROR (Arm64TcgRuntimeSetTranslation (Runtime, NULL, NULL))) goto Finish;
   Status = EFI_SUCCESS;
