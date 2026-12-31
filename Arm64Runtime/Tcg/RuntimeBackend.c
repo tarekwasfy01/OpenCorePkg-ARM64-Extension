@@ -443,6 +443,16 @@ Arm64TcgRuntimeRunBlock (
         return EFI_SUCCESS;
       }
     }
+    // WFI yields control to the machine scheduler. Resume after an interrupt
+    // becomes pending. WFE may also wake spuriously on this single CPU model.
+    if (Instructions[Count] == 0xd503207fU || Instructions[Count] == 0xd503205fU) {
+      if (Count != 0) break;
+      Cpu->Pc += 4;
+      Exit->InstructionCount = 1;
+      Exit->Pc = Cpu->Pc;
+      Exit->Reason = Arm64TcgExitHalted;
+      return EFI_SUCCESS;
+    }
     // With no cached guest TLB or instruction cache, the supported barriers
     // and TLBI have no additional state to invalidate in this single CPU.
     if (Runtime->HasEl1 && (((Cpu->Pstate & 15) == 4) || ((Cpu->Pstate & 15) == 5))) {
@@ -701,7 +711,7 @@ Arm64TcgRuntimeRunBlock (
          (Decoded.Kind != OcA64Adr) && (Decoded.Kind != OcA64Adrp) &&
          (Decoded.Kind != OcA64AddReg) && (Decoded.Kind != OcA64AddsReg) &&
          (Decoded.Kind != OcA64SubReg) && (Decoded.Kind != OcA64SubsReg) &&
-         (Decoded.Kind != OcA64Movn) && (Decoded.Kind != OcA64Csel) && (Decoded.Kind != OcA64Logic) && (Decoded.Kind != OcA64Bitfield) &&
+         (Decoded.Kind != OcA64Madd) && (Decoded.Kind != OcA64Movn) && (Decoded.Kind != OcA64Csel) && (Decoded.Kind != OcA64Logic) && (Decoded.Kind != OcA64Bitfield) &&
 #endif
          !OcA64IsBranch (Decoded.Kind)) ||
         ((Decoded.Kind == OcA64BCond) && (Decoded.BranchConsistent != 0)) ||

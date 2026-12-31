@@ -11,6 +11,7 @@
 #include "AmbrosiaFixture.h"
 #include "../../Platform/Mmio/Pl011.h"
 #include "../../Platform/Mmio/AvpRtc.h"
+#include "../../Platform/Mmio/Bdif.h"
 
 STATIC VOID
 PrintHex (CHAR16 *Out, UINT64 Value, UINTN Digits)
@@ -28,6 +29,14 @@ ReadTsc (VOID)
   UINT32 Low, High;
   __asm__ volatile ("lfence; rdtsc" : "=a" (Low), "=d" (High) :: "memory");
   return ((UINT64)High << 32) | Low;
+}
+
+STATIC VOID *
+ResolveDma (VOID *Context, UINT64 Address, size_t Length)
+{
+  VOID *Span = NULL;
+  if (EFI_ERROR (Arm64TcgResolveSpan (Context, Address, Length, &Span))) return NULL;
+  return Span;
 }
 
 EFI_STATUS
@@ -49,6 +58,7 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   OcMmioBus Bus;
   OcPl011 Uart;
   OcAvpRtc Rtc = {0};
+  OcBdif Bdif = { ResolveDma, NULL, &Config };
   UINT32 Word = 0;
   VOID *Bytes;
   Status = Bs->AllocatePages (AllocateAnyPages, EfiLoaderData, 1, &Ram);
@@ -91,7 +101,8 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   OcMmioInit (&Bus);
   OcPl011Init (&Uart);
   if (!OcMmioRegister (&Bus, 0x20010000, 0x10000, OcPl011Access, &Uart) ||
-      !OcMmioRegister (&Bus, 0x30240000, 0x1000, OcAvpRtcAccess, &Rtc)) {
+      !OcMmioRegister (&Bus, 0x30240000, 0x1000, OcAvpRtcAccess, &Rtc) ||
+      !OcMmioRegister (&Bus, 0x30000000, 0x200000, OcBdifAccess, &Bdif)) {
     Status = EFI_INVALID_PARAMETER;
     goto Finish;
   }

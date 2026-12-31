@@ -97,6 +97,22 @@ ARITH_CALLBACK(SUBS_i, OcA64Subs)
 BITFIELD_CALLBACK(UBFM, 0)
 BITFIELD_CALLBACK(SBFM, 1)
 BITFIELD_CALLBACK(BFM, 2)
+/* Multiply and accumulate, including signed and unsigned widening forms. */
+#define MUL_ACC(Name, Bits, Sub, Long) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    ctx->Result.Kind = OcA64Madd; ctx->Result.Rd = a->rd; \
+    ctx->Result.Rn = a->rn; ctx->Result.Rm = a->rm; ctx->Result.Rt2 = a->ra; \
+    ctx->Result.Width = Bits; ctx->Result.Invert = Sub; ctx->Result.LogicOp = Long; \
+    return true; \
+  }
+MUL_ACC(MADD_w, 32, 0, 0)
+MUL_ACC(MSUB_w, 32, 1, 0)
+MUL_ACC(MADD_x, 64, 0, 0)
+MUL_ACC(MSUB_x, 64, 1, 0)
+MUL_ACC(SMADDL, 64, 0, 1)
+MUL_ACC(SMSUBL, 64, 1, 1)
+MUL_ACC(UMADDL, 64, 0, 2)
+MUL_ACC(UMSUBL, 64, 1, 2)
 static bool trans_CSEL(DisasContext *ctx, arg_CSEL *a) {
   ctx->Result.Kind = OcA64Csel;
   ctx->Result.Rd = a->rd; ctx->Result.Rn = a->rn; ctx->Result.Rm = a->rm;

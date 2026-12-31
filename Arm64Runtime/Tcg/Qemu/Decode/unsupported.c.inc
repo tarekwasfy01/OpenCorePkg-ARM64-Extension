@@ -511,30 +511,6 @@ static bool trans_CCMP(DisasContext *ctx, arg_CCMP *a) {
   (void)ctx; (void)a; return false;
 }
 
-static bool trans_MADD_w(DisasContext *ctx, arg_MADD_w *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_MSUB_w(DisasContext *ctx, arg_MSUB_w *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_MADD_x(DisasContext *ctx, arg_MADD_x *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_MSUB_x(DisasContext *ctx, arg_MSUB_x *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_SMADDL(DisasContext *ctx, arg_SMADDL *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_SMSUBL(DisasContext *ctx, arg_SMSUBL *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_UMADDL(DisasContext *ctx, arg_UMADDL *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_UMSUBL(DisasContext *ctx, arg_UMSUBL *a) {
-  (void)ctx; (void)a; return false;
-}
 static bool trans_SMULH(DisasContext *ctx, arg_SMULH *a) {
   (void)ctx; (void)a; return false;
 }

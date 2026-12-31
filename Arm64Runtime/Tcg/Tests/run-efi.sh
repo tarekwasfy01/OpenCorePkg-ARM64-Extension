@@ -39,6 +39,7 @@ for source in \
   "$repo_root/Arm64Runtime/Platform/Mmio/Bus.c" \
   "$repo_root/Arm64Runtime/Platform/Mmio/Pl011.c" \
   "$repo_root/Arm64Runtime/Platform/Mmio/AvpRtc.c" \
+  "$repo_root/Arm64Runtime/Platform/Mmio/Bdif.c" \
   "$repo_root/Arm64Runtime/Platform/Mmio/VmappleDoorbell.c" \
   "$repo_root/Arm64Runtime/Platform/Gic/GicV3.c" \
   "$repo_root/Arm64Runtime/Platform/Vmapple/Smccc.c" \
