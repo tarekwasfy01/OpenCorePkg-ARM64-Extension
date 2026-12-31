@@ -23,6 +23,8 @@
   Exceptions/El1.c
   System/Registers.c
   ../Platform/Timer/GenericTimer.c
+  ../Platform/Mmio/Bus.c
+  ../Platform/Mmio/VmappleDoorbell.c
   BlockIndex.c
   Qemu/CpuInfo.c
   Qemu/Decode/A64Decode.c

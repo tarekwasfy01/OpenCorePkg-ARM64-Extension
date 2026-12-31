@@ -4,6 +4,15 @@
 **/
 #include "../GuestVirtualMemory.h"
 #include "../../Bridge/Arm64HostBridge.h"
+#include "../../Platform/Mmio/VmappleDoorbell.h"
+
+STATIC int
+CountDoorbell (void *Context, uint64_t Offset, unsigned Size, int Write, uint64_t *Value)
+{
+  UINTN *Count = Context;
+  ++*Count;
+  return OcVmappleDoorbell (NULL, Offset, Size, Write, Value);
+}
 
 EFI_STATUS
 EFIAPI
@@ -171,6 +180,28 @@ Arm64TcgTestVirtualMemory (
       EFI_ERROR (Arm64HostBridgeHandleException (&Bridge, Exit.Esr, &Cpu.X[0], Cpu.X[1])) ||
       Cpu.X[0] != EFI_SUCCESS || Response->RequestId != 1 || Response->Status != EFI_SUCCESS)
     goto Finish;
+  // Translate a guest virtual address to the VMApple DMA doorbell.
+  OcMmioBus Bus;
+  UINTN DoorbellCalls = 0;
+  OcMmioInit (&Bus);
+  if (!OcMmioRegister (&Bus, OC_VMAPPLE_DMA_CONFIG_BASE, 8, CountDoorbell, &DoorbellCalls) ||
+      EFI_ERROR (Arm64TcgRuntimeSetMmio (Runtime, &Bus))) goto Finish;
+  Tables[0x2000 / 8 + 4] = 0x4ff000 | 3 | (1 << 10);
+  UINT32 DeviceProgram[] = {
+    0xf9000001, // STR X1, [X0]
+    0xf9400002  // LDR X2, [X0]
+  };
+  Services->CopyMem ((UINT8 *)(UINTN)Ram + 0x3000, DeviceProgram, sizeof (DeviceProgram));
+  Cpu.Pc = 0x1000;
+  Cpu.X[0] = 0x4ff8;
+  Cpu.X[1] = 0x1234;
+  Cpu.X[2] = 0xffff;
+  for (UINTN Index = 0; Index < 2; ++Index) {
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+  }
+  if (DoorbellCalls != 2 || Cpu.X[2] != 0 ||
+      EFI_ERROR (Arm64TcgRuntimeSetMmio (Runtime, NULL))) goto Finish;
   // Configure the MMU using guest MSR instructions and fetch through it.
   OcEl1Registers Regs;
   Services->SetMem (&Regs, sizeof (Regs), 0);

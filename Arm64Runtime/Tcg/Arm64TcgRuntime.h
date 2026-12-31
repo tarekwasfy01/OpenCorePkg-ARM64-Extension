@@ -15,6 +15,7 @@
 #include "Exceptions/El1.h"
 #include "System/Registers.h"
 #include "../Platform/Timer/GenericTimer.h"
+#include "../Platform/Mmio/Bus.h"
 
 #define ARM64_TCG_RUNTIME_ABI_VERSION  1U
 #define ARM64_TCG_DEFAULT_BLOCK_LIMIT  256U
@@ -157,6 +158,15 @@ EFIAPI
 Arm64TcgRuntimeGetSystem (
   IN CONST ARM64_TCG_RUNTIME *Runtime,
   OUT OcEl1Registers        *Registers
+  );
+
+/** Attach a physical MMIO bus. The caller retains ownership until detached.
+  Device regions take precedence over RAM for data accesses only. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetMmio (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN CONST OcMmioBus       *Bus OPTIONAL
   );
 
 /** Configure the virtual generic timer. Zero frequency disables it. */

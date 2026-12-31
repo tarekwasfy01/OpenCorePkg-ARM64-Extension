@@ -24,6 +24,18 @@ ReadTable (void *Context, uint64_t Address, uint64_t *Value)
 
 EFI_STATUS
 EFIAPI
+Arm64TcgTranslateAddress (IN CONST ARM64_TCG_RUNTIME_CONFIG *Memory,
+                          IN CONST OcS1Config *Translation, IN UINT64 Address,
+                          IN OcS1Access Access, OUT OcS1Result *Result)
+{
+  if (Result == NULL || EFI_ERROR (Arm64TcgValidateConfig (Memory)))
+    return EFI_INVALID_PARAMETER;
+  return OcS1Translate (Translation, Address, Access, ReadTable, (VOID *)Memory, Result) == OcS1Ok
+         ? EFI_SUCCESS : EFI_NO_MAPPING;
+}
+
+EFI_STATUS
+EFIAPI
 Arm64TcgResolveVirtualSpan (
   IN  CONST ARM64_TCG_RUNTIME_CONFIG  *Memory,
   IN  CONST OcS1Config                 *Translation,

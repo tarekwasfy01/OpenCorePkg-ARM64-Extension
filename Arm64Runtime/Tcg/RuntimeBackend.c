@@ -32,6 +32,7 @@ struct ARM64_TCG_RUNTIME {
   BOOLEAN                    HasSystem;
   BOOLEAN                    TranslationEnabled;
   OcEl1Registers             System;
+  CONST OcMmioBus            *Mmio;
   BOOLEAN                    HasTimer;
   OcGenericTimer             Timer;
   OcEl1State                 El1;
@@ -198,6 +199,39 @@ Arm64TcgRuntimeGetSystem (IN CONST ARM64_TCG_RUNTIME *Runtime, OUT OcEl1Register
   if (!Runtime->HasSystem) return EFI_NOT_READY;
   *Registers = Runtime->System;
   return EFI_SUCCESS;
+}
+
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetMmio (IN OUT ARM64_TCG_RUNTIME *Runtime, IN CONST OcMmioBus *Bus OPTIONAL)
+{
+  if (Runtime == NULL || (Bus != NULL && Bus->count > OC_MMIO_MAX_REGIONS))
+    return EFI_INVALID_PARAMETER;
+  Runtime->Mmio = Bus;
+  return EFI_SUCCESS;
+}
+
+/* Return the physical address for a data access without requiring RAM backing. */
+STATIC EFI_STATUS
+TranslateDeviceAddress (IN ARM64_TCG_RUNTIME *Runtime, IN UINT64 Address,
+                        IN OcS1Access Access, OUT UINT64 *Physical)
+{
+  OcS1Result Result;
+  CONST OcS1Config *Config;
+  if (!Runtime->TranslationEnabled) {
+    *Physical = Address;
+    return EFI_SUCCESS;
+  }
+  if (Address >> 63) {
+    if (!Runtime->HasUpper) return EFI_NO_MAPPING;
+    Config = &Runtime->Upper;
+  } else {
+    if (!Runtime->HasLower) return EFI_NO_MAPPING;
+    Config = &Runtime->Lower;
+  }
+  EFI_STATUS Status = Arm64TcgTranslateAddress (&Runtime->Config, Config, Address, Access, &Result);
+  if (!EFI_ERROR (Status)) *Physical = Result.physical;
+  return Status;
 }
 
 EFI_STATUS
@@ -458,6 +492,42 @@ Arm64TcgRuntimeRunBlock (
 #endif
       DataAddress = (Decoded.Rn == 31 ? Cpu->Sp : Cpu->X[Decoded.Rn]) +
                     (UINT64)(INT64)Decoded.Immediate;
+      if (Runtime->Mmio != NULL) {
+        UINT64 Physical, Value = 0;
+        UINTN Size = (UINTN)1 << Decoded.Width;
+        Status = TranslateDeviceAddress (Runtime, DataAddress,
+                   Decoded.Kind == OcA64Ldr ? OcS1Read : OcS1Write, &Physical);
+        if (EFI_ERROR (Status)) {
+          Exit->Reason = Arm64TcgExitMemoryFault;
+          Exit->Far = DataAddress;
+          return EFI_SUCCESS;
+        }
+        if (Decoded.Kind == OcA64Str && Decoded.Rd != 31) {
+          Value = Cpu->X[Decoded.Rd];
+          if (Size < 8) Value &= (1ULL << (Size * 8)) - 1;
+        }
+        OcMmioStatus Device = OcMmioTransfer (Runtime->Mmio, Physical, (unsigned)Size,
+                                              Decoded.Kind == OcA64Str, &Value);
+        if (Device == OcMmioFault) {
+          Exit->Reason = Arm64TcgExitMemoryFault;
+          Exit->Far = DataAddress;
+          return EFI_SUCCESS;
+        }
+        if (Device == OcMmioOk) {
+          if (Decoded.Kind == OcA64Ldr && Decoded.Rd != 31) {
+            if (Size < 8) Value &= (1ULL << (Size * 8)) - 1;
+            if (Decoded.Sign && Size < 8 && (Value & (1ULL << (Size * 8 - 1))))
+              Value |= ~((1ULL << (Size * 8)) - 1);
+            if (Decoded.Extend) Value = (UINT32)Value;
+            Cpu->X[Decoded.Rd] = Value;
+          }
+          Cpu->Pc += 4;
+          Exit->Pc = Cpu->Pc;
+          Exit->InstructionCount = 1;
+          Exit->Reason = Arm64TcgExitBlockComplete;
+          return EFI_SUCCESS;
+        }
+      }
       Status = ResolveAccess (Runtime, DataAddress, (UINTN)1 << Decoded.Width,
                               Decoded.Kind == OcA64Ldr ? OcS1Read : OcS1Write, &DataSpan);
       if (EFI_ERROR (Status)) {

@@ -32,6 +32,8 @@ for source in \
   "$repo_root/Arm64Runtime/Tcg/Exceptions/El1.c" \
   "$repo_root/Arm64Runtime/Tcg/System/Registers.c" \
   "$repo_root/Arm64Runtime/Platform/Timer/GenericTimer.c" \
+  "$repo_root/Arm64Runtime/Platform/Mmio/Bus.c" \
+  "$repo_root/Arm64Runtime/Platform/Mmio/VmappleDoorbell.c" \
   "$repo_root/Arm64Runtime/Bridge/Arm64HostBridge.c" \
   "$repo_root/Arm64Runtime/Tcg/BlockIndex.c" \
   "$repo_root/Arm64Runtime/Tcg/Qemu/CpuInfo.c" \
@@ -66,7 +68,7 @@ fi
   /machine:x64 /dynamicbase \
   /out:"$tmp_root/esp/EFI/BOOT/BOOTX64.EFI" \
   "$tmp_root/X64JitCodePages.obj" "$tmp_root/RuntimeConfig.obj" \
-  "$tmp_root/GuestMemory.obj" "$tmp_root/GuestVirtualMemory.obj" "$tmp_root/Stage1.obj" "$tmp_root/El1.obj" "$tmp_root/Registers.obj" "$tmp_root/GenericTimer.obj" "$tmp_root/Arm64HostBridge.obj" "$tmp_root/BlockIndex.obj" \
+  "$tmp_root/GuestMemory.obj" "$tmp_root/GuestVirtualMemory.obj" "$tmp_root/Stage1.obj" "$tmp_root/El1.obj" "$tmp_root/Registers.obj" "$tmp_root/GenericTimer.obj" "$tmp_root/Bus.obj" "$tmp_root/VmappleDoorbell.obj" "$tmp_root/Arm64HostBridge.obj" "$tmp_root/BlockIndex.obj" \
   "$tmp_root/BlockIndexTest.obj" \
   "$tmp_root/A64Decode.obj" "$tmp_root/A64DecodeTest.obj" \
   "$tmp_root/ScalarEmitter.obj" "$tmp_root/ScalarEmitterTest.obj" "$tmp_root/ProbeDecode.obj" "$@" \
