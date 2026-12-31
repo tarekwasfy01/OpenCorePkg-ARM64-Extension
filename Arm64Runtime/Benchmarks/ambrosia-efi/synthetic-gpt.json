@@ -1,0 +1,37 @@
+{
+  "scope": "EFI diagnostic under QEMU; no macOS boot or native baseline",
+  "samples": [
+    {
+      "steps": 19681,
+      "pc": 1089056,
+      "opcode": 402653183,
+      "exit": 6,
+      "tsc_ticks": 4582185133,
+      "translations": 810,
+      "cache_hits": 8198,
+      "harness_wall_ns": 13762990057
+    },
+    {
+      "steps": 19681,
+      "pc": 1089056,
+      "opcode": 402653183,
+      "exit": 6,
+      "tsc_ticks": 5192446625,
+      "translations": 810,
+      "cache_hits": 8198,
+      "harness_wall_ns": 13771158544
+    },
+    {
+      "steps": 19681,
+      "pc": 1089056,
+      "opcode": 402653183,
+      "exit": 6,
+      "tsc_ticks": 4343419953,
+      "translations": 810,
+      "cache_hits": 8198,
+      "harness_wall_ns": 16079951528
+    }
+  ],
+  "median_tsc_ticks": 4582185133,
+  "median_harness_wall_ns": 13771158544
+}

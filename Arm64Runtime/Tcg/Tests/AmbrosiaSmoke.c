@@ -254,11 +254,18 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   Cpu.Pstate = 0x3c5;
   Bs->SetMem (&Exit, sizeof (Exit), 0);
   Start = ReadTsc ();
-  for (; Steps < OC_AMBROSIA_STEPS; ++Steps) {
-    GuestMicros++;
-    Arm64TcgRuntimeAdvanceTimer (Runtime, 1);
-    Status = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
-    if (EFI_ERROR (Status) || Exit.InstructionCount != 1 ||
+  while (Steps < OC_AMBROSIA_STEPS) {
+    UINTN Remaining = OC_AMBROSIA_STEPS - Steps;
+    UINT32 Limit = Remaining > 64 ? 64 : (UINT32)Remaining;
+    Status = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, Limit, &Exit);
+    if (Exit.InstructionCount > Limit) {
+      Status = EFI_DEVICE_ERROR;
+      break;
+    }
+    Steps += Exit.InstructionCount;
+    GuestMicros += Exit.InstructionCount;
+    Arm64TcgRuntimeAdvanceTimer (Runtime, Exit.InstructionCount);
+    if (EFI_ERROR (Status) || Exit.InstructionCount == 0 ||
         Exit.Reason == Arm64TcgExitHalted) break;
   }
   Elapsed = ReadTsc () - Start;

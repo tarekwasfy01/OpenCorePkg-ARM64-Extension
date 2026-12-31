@@ -15,7 +15,7 @@ and EFI overhead. Set `OC_AMBROSIA_STEPS` to change the instruction limit. The i
 The probe captures the first 1023 serial bytes and stops at a wait instruction,
 an unsupported operation, or the instruction limit. Its PASS marker means
 the diagnostic finished. It does not certify a successful boot. The guest
-clock advances one microsecond per step and is unsuitable for performance
+clock advances one microsecond per executed guest instruction and is unsuitable for performance
 comparisons. The TSC metric includes the EFI harness overhead.
 
 An empty raw image was verified to reach the GPT parser and report a missing
