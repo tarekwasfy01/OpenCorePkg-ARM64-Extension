@@ -915,6 +915,7 @@
 
   ##  @libraryclass
   OcArm64TcgRuntimeLib|Arm64Runtime/Tcg/Arm64TcgRuntime.h
+  OcArm64BootProviderLib|Arm64Runtime/OpenCore/BootProvider.h
   OcArm64EfiRunnerLib|Arm64Runtime/Loader/Arm64EfiRunner.h
   OcArm64HostBridgeLib|Arm64Runtime/Bridge/Arm64HostBridge.h
 

@@ -1,0 +1,48 @@
+[
+  {
+    "variant": "standard",
+    "build_seconds": 14.570689793999918,
+    "bytes": 1069056,
+    "sha256": "558e03eefd5bf49c0029cc09e3e38dcf2e2ca68b868da44b9aa6c39bf013c0ed",
+    "command": [
+      "build",
+      "-a",
+      "X64",
+      "-b",
+      "DEBUG",
+      "-t",
+      "CLANGPDB",
+      "-n",
+      "4",
+      "-p",
+      "OpenCorePkg/OpenCorePkg.dsc",
+      "-m",
+      "OpenCorePkg/Application/OpenCore/OpenCore.inf",
+      "-D",
+      "ARM64_QEMU_TCG_ENABLE=FALSE"
+    ]
+  },
+  {
+    "variant": "tcg",
+    "build_seconds": 18.72746337499848,
+    "bytes": 5443584,
+    "sha256": "8e16094e9e1611b57baff8bb86133e8117fcb618042922fd77aa6b7690a0cb1e",
+    "command": [
+      "build",
+      "-a",
+      "X64",
+      "-b",
+      "DEBUG",
+      "-t",
+      "CLANGPDB",
+      "-n",
+      "4",
+      "-p",
+      "OpenCorePkg/OpenCorePkg.dsc",
+      "-m",
+      "OpenCorePkg/Application/OpenCore/OpenCore.inf",
+      "-D",
+      "ARM64_QEMU_TCG_ENABLE=TRUE"
+    ]
+  }
+]

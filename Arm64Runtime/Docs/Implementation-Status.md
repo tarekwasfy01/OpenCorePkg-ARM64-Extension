@@ -5,6 +5,16 @@ Updated: 2026-12-30
 This document separates working code and measured results from proposed work.
 It is a checkpoint for the ARM64 OpenCore extension, not a macOS boot claim.
 
+## OpenCore build checkpoint
+
+The X64 OpenCore application now links the optional ARM64 EFI boot provider
+when built with `ARM64_QEMU_TCG_ENABLE=TRUE`. Both standard and TCG DEBUG
+CLANGPDB builds passed. See [provider build](OpenCore-Provider.md) and
+[build measurements](../Benchmarks/opencore-build/README.md). The provider
+runs bounded EFI applications; it does not yet implement the Apple VM boot
+chain or demonstrate macOS Recovery. The work-front table below contains
+historical checkpoints and is not evidence of a complete machine.
+
 ## Latest runtime checkpoint
 
 The runtime now exercises stage-1 translation, EL1 exception delivery, a

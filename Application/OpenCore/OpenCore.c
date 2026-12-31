@@ -23,6 +23,7 @@ WITHOUT WARRANTIES OR REPRESENTATIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED.
 #include <Protocol/VMwareDebug.h>
 
 #include <Library/OcMainLib.h>
+#include <Arm64Runtime/OpenCore/BootProvider.h>
 
 #include <Library/DebugLib.h>
 #include <Library/OcDebugLogLib.h>
@@ -307,6 +308,11 @@ UefiMain (
   if (!EFI_ERROR (Status)) {
     DEBUG ((DEBUG_INFO, "OC: Found previous image, aborting\n"));
     return EFI_ALREADY_STARTED;
+  }
+
+  Status = OcArm64InstallBootProvider (ImageHandle, SystemTable);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_WARN, "OC: ARM64 provider unavailable - %r\n", Status));
   }
 
   LoadedImage = NULL;

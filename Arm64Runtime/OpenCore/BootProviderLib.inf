@@ -1,0 +1,18 @@
+## @file
+# Optional OpenCore ARM64 provider library.
+# SPDX-License-Identifier: GPL-2.0-or-later
+##
+[Defines]
+  INF_VERSION    = 0x0001001B
+  BASE_NAME      = Arm64BootProviderLib
+  FILE_GUID      = 79B811B5-01C8-4525-9DA0-5B9339ABF72F
+  MODULE_TYPE    = BASE
+  LIBRARY_CLASS  = OcArm64BootProviderLib|UEFI_APPLICATION
+  SUPPORTED_ARCHITECTURES = X64
+[Sources]
+  BootProvider.c
+[Packages]
+  MdePkg/MdePkg.dec
+  OpenCorePkg/OpenCorePkg.dec
+[LibraryClasses]
+  OcArm64EfiRunnerLib

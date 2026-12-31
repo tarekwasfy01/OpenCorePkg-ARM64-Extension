@@ -93,8 +93,14 @@
   OcBlitLib|OpenCorePkg/Library/OcBlitLib/OcBlitLib.inf
   OcBootManagementLib|OpenCorePkg/Library/OcBootManagementLib/OcBootManagementLib.inf
   OcArm64HostBridgeLib|OpenCorePkg/Arm64Runtime/Bridge/Arm64HostBridgeLib.inf
+  OcArm64EfiRunnerLib|OpenCorePkg/Arm64Runtime/Loader/Arm64EfiRunnerLib.inf
 !if $(ARM64_QEMU_TCG_ENABLE) == TRUE
-  OcArm64X64JitCodePagesLib|OpenCorePkg/Arm64Runtime/Tcg/Arm64QemuRuntimeLib.inf
+  OcArm64BootProviderLib|OpenCorePkg/Arm64Runtime/OpenCore/BootProviderLib.inf
+!else
+  OcArm64BootProviderLib|OpenCorePkg/Arm64Runtime/OpenCore/BootProviderNullLib.inf
+!endif
+!if $(ARM64_QEMU_TCG_ENABLE) == TRUE
+  OcArm64TcgRuntimeLib|OpenCorePkg/Arm64Runtime/Tcg/Arm64QemuRuntimeLib.inf
   OcArm64QemuTcgLib|OpenCorePkg/Arm64Runtime/Tcg/Qemu/Port/QemuTcgLib.inf
 !else
   OcArm64X64JitCodePagesLib|OpenCorePkg/Arm64Runtime/Tcg/Arm64X64JitCodePagesLib.inf
@@ -271,6 +277,12 @@
   OpenCorePkg/Library/OcBlitLib/OcBlitLib.inf
   OpenCorePkg/Library/OcBootManagementLib/OcBootManagementLib.inf
   OpenCorePkg/Arm64Runtime/Bridge/Arm64HostBridgeLib.inf
+  OpenCorePkg/Arm64Runtime/Loader/Arm64EfiRunnerLib.inf
+!if $(ARM64_QEMU_TCG_ENABLE) == TRUE
+  OpenCorePkg/Arm64Runtime/OpenCore/BootProviderLib.inf
+!else
+  OpenCorePkg/Arm64Runtime/OpenCore/BootProviderNullLib.inf
+!endif
 !if $(ARM64_QEMU_TCG_ENABLE) == TRUE
   OpenCorePkg/Arm64Runtime/Tcg/Qemu/Port/QemuTcgLib.inf
   OpenCorePkg/Arm64Runtime/Tcg/Arm64QemuRuntimeLib.inf

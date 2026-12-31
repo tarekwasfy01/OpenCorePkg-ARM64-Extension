@@ -136,3 +136,21 @@ Arm64BootProviderEntry (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
   mBs = SystemTable->BootServices;
   return mBs->InstallProtocolInterface (&ImageHandle, &mBootGuid, EFI_NATIVE_INTERFACE, &mProtocol);
 }
+
+/** Install once when linked directly into OpenCore. */
+EFI_STATUS
+OcArm64InstallBootProvider (
+  IN EFI_HANDLE ImageHandle,
+  IN EFI_SYSTEM_TABLE *SystemTable
+  )
+{
+  VOID *Existing;
+  EFI_STATUS Status;
+
+  Status = SystemTable->BootServices->LocateProtocol (&mBootGuid, NULL, &Existing);
+  if (!EFI_ERROR (Status)) {
+    return EFI_SUCCESS;
+  }
+
+  return Arm64BootProviderEntry (ImageHandle, SystemTable);
+}

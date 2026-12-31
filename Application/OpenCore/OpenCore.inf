@@ -47,5 +47,6 @@
   gOcInterfaceProtocolGuid            ## SOMETIMES_CONSUMES
 
 [LibraryClasses]
+  OcArm64BootProviderLib
   OcMainLib
   UefiApplicationEntryPoint

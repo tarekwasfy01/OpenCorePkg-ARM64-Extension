@@ -1,0 +1,15 @@
+## @file
+# Default OpenCore build without ARM64 emulation.
+# SPDX-License-Identifier: GPL-2.0-or-later
+##
+[Defines]
+  INF_VERSION    = 0x0001001B
+  BASE_NAME      = Arm64BootProviderNullLib
+  FILE_GUID      = 46EB2FC4-4BB9-423D-8330-A20F6B951D27
+  MODULE_TYPE    = BASE
+  LIBRARY_CLASS  = OcArm64BootProviderLib|UEFI_APPLICATION
+[Sources]
+  BootProviderNull.c
+[Packages]
+  MdePkg/MdePkg.dec
+  OpenCorePkg/OpenCorePkg.dec
