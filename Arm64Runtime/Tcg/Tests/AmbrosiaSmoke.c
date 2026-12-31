@@ -114,7 +114,8 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   Start = ReadTsc ();
   for (; Steps < 65536; ++Steps) {
     Status = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
-    if (EFI_ERROR (Status) || Exit.InstructionCount != 1) break;
+    if (EFI_ERROR (Status) || Exit.InstructionCount != 1 ||
+        Exit.Reason == Arm64TcgExitHalted) break;
   }
   Elapsed = ReadTsc () - Start;
   Bs->SetMem (&Stats, sizeof (Stats), 0);
