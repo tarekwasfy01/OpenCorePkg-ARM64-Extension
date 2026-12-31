@@ -28,4 +28,8 @@ int OcEfiConsoleInit(OcEfiConsole *console, void *ram, size_t size,
 typedef void (*OcEfiConsoleSink)(void *context, const uint16_t *text, size_t length);
 uint64_t OcEfiConsoleOutput(const OcEfiConsole *console, uint64_t this_pointer,
                             uint64_t string, OcEfiConsoleSink sink, void *context);
+/* Dispatch only an HVC from the configured trampoline. Return 0 for an
+ * unrelated exit. On success update X0 with EFI_STATUS. PC is post-HVC. */
+int OcEfiConsoleDispatch(const OcEfiConsole *console, uint64_t pc, uint64_t esr,
+                         uint64_t *x0, uint64_t x1, OcEfiConsoleSink sink, void *context);
 #endif

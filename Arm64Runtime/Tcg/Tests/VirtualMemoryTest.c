@@ -346,8 +346,9 @@ Arm64TcgTestVirtualMemory (
   if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitHvc ||
       (Exit.Esr & 0xffff) != OC_EFI_CONSOLE_HVC) goto Finish;
   mConsoleTestStage = 9;
-  Cpu.X[0] = OcEfiConsoleOutput (&Console, Cpu.X[0], Cpu.X[1], ConsoleSink, &ConsoleCalls);
-  if (Cpu.X[0] != 0 || ConsoleCalls != 1) goto Finish;
+  if (!OcEfiConsoleDispatch (&Console, Cpu.Pc, Exit.Esr, &Cpu.X[0], Cpu.X[1],
+                              ConsoleSink, &ConsoleCalls) ||
+      Cpu.X[0] != 0 || ConsoleCalls != 1) goto Finish;
   mConsoleTestStage = 10;
   RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
   if (EFI_ERROR (RunStatus) || Cpu.Pc != 0x3414) goto Finish;

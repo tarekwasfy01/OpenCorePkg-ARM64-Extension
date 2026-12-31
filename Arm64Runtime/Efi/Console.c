@@ -66,3 +66,13 @@ uint64_t OcEfiConsoleOutput(const OcEfiConsole *c, uint64_t this_pointer,
     }
     return invalid;
 }
+
+int OcEfiConsoleDispatch(const OcEfiConsole *c, uint64_t pc, uint64_t esr,
+                         uint64_t *x0, uint64_t x1, OcEfiConsoleSink sink, void *context)
+{
+    if (!c || !x0 || c->trampoline > UINT64_MAX - 4 || pc != c->trampoline + 4 ||
+        ((esr >> 26) & 0x3f) != 0x16 || (esr & 0xffff) != OC_EFI_CONSOLE_HVC)
+        return 0;
+    *x0 = OcEfiConsoleOutput(c, *x0, x1, sink, context);
+    return 1;
+}
