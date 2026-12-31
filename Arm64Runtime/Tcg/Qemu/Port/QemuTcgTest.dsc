@@ -15,18 +15,18 @@
 
 [LibraryClasses]
   BaseLib|MdePkg/Library/BaseLib/BaseLib.inf
+  IntrinsicLib|MdePkg/Library/IntrinsicLib/IntrinsicLib.inf
   BaseMemoryLib|MdePkg/Library/BaseMemoryLibRepStr/BaseMemoryLibRepStr.inf
   DebugLib|MdePkg/Library/BaseDebugLibNull/BaseDebugLibNull.inf
   PcdLib|MdePkg/Library/BasePcdLibNull/BasePcdLibNull.inf
+  DevicePathLib|MdePkg/Library/UefiDevicePathLib/UefiDevicePathLib.inf
+  UefiLib|MdePkg/Library/UefiLib/UefiLib.inf
+  MemoryAllocationLib|MdePkg/Library/UefiMemoryAllocationLib/UefiMemoryAllocationLib.inf
+  BasePrintLib|MdePkg/Library/BasePrintLib/BasePrintLib.inf
   UefiBootServicesTableLib|MdePkg/Library/UefiBootServicesTableLib/UefiBootServicesTableLib.inf
   RegisterFilterLib|MdePkg/Library/RegisterFilterLibNull/RegisterFilterLibNull.inf
   StackCheckLib|MdePkg/Library/StackCheckLibNull/StackCheckLibNull.inf
   UefiDriverEntryPoint|MdePkg/Library/UefiDriverEntryPoint/UefiDriverEntryPoint.inf
-  OcArm64TcgRuntimeLib|OpenCorePkg/Arm64Runtime/Tcg/Arm64QemuRuntimeLib.inf
-  OcArm64EfiRunnerLib|OpenCorePkg/Arm64Runtime/Loader/Arm64EfiRunnerLib.inf
-  OcArm64QemuTcgLib|OpenCorePkg/Arm64Runtime/Tcg/Qemu/Port/QemuTcgLib.inf
 
 [Components]
   OpenCorePkg/Arm64Runtime/Tcg/Qemu/Port/QemuTcgLib.inf
-  OpenCorePkg/Arm64Runtime/Tcg/Arm64QemuRuntimeLib.inf
-  OpenCorePkg/Arm64Runtime/OpenCore/Arm64BootProvider.inf

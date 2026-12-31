@@ -786,7 +786,18 @@ OC_DECLARE (OC_UEFI_RSVD_ARRAY)
 /// Uefi contains firmware tweaks and extra drivers.
 ///
 #define OC_UEFI_ARM64_RUNTIME_FIELDS(_, __) \
-  _(OC_STRING                    , Mode ,     , OC_STRING_CONSTR ("Disabled", _, __), OC_DESTR (OC_STRING))
+  _(OC_STRING                   , AuxPath          , , OC_STRING_CONSTR ("", _, __), OC_DESTR (OC_STRING)) \
+  _(UINT64                      , Ecid             , , 0                           , ()) \
+  _(OC_STRING                   , FirmwarePath     , , OC_STRING_CONSTR ("", _, __), OC_DESTR (OC_STRING)) \
+  _(UINT64                      , InstructionLimit , , 1000000000                  , ()) \
+  _(UINT32                      , MemoryMiB        , , 8192                        , ()) \
+  _(OC_STRING                   , Mode             , , OC_STRING_CONSTR ("Disabled", _, __), OC_DESTR (OC_STRING)) \
+  _(OC_STRING                   , Model            , , OC_STRING_CONSTR ("", _, __), OC_DESTR (OC_STRING)) \
+  _(UINT32                      , RandomSeed       , , 0                           , ()) \
+  _(OC_STRING                   , Region           , , OC_STRING_CONSTR ("", _, __), OC_DESTR (OC_STRING)) \
+  _(OC_STRING                   , Serial           , , OC_STRING_CONSTR ("", _, __), OC_DESTR (OC_STRING)) \
+  _(OC_STRING                   , SocName          , , OC_STRING_CONSTR ("", _, __), OC_DESTR (OC_STRING)) \
+  _(BOOLEAN                     , Vmapple          , , FALSE                       , ())
 OC_DECLARE (OC_UEFI_ARM64_RUNTIME)
 
 #define OC_UEFI_CONFIG_FIELDS(_, __) \

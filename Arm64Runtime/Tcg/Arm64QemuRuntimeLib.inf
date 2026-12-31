@@ -38,6 +38,7 @@
   ../Efi/BootServices.c
   BlockIndex.c
   Qemu/Decode/A64Decode.c
+  Qemu/Emitter/ScalarEmitter.c
   Qemu/Port/Runtime/ProbeDecode.c
 
 [Packages]
@@ -50,3 +51,4 @@
 
 [BuildOptions]
   CLANGPDB:*_*_X64_CC_FLAGS = -DOC_ARM64_QEMU_TCG
+  XCODE5:*_*_X64_CC_FLAGS = -DOC_ARM64_QEMU_TCG

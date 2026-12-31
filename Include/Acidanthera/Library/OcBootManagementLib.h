@@ -1040,6 +1040,17 @@ struct OC_PICKER_CONTEXT_ {
   // ARM64 EFI runtime dispatch mode.
   //
   OC_ARM64_RUNTIME_MODE       Arm64RuntimeMode;
+  BOOLEAN                     Arm64Vmapple;
+  CONST CHAR8                 *Arm64FirmwarePath;
+  CONST CHAR8                 *Arm64AuxPath;
+  UINT32                      Arm64MemoryMiB;
+  UINT64                      Arm64InstructionLimit;
+  UINT64                      Arm64Ecid;
+  UINT32                      Arm64RandomSeed;
+  CONST CHAR8                 *Arm64Serial;
+  CONST CHAR8                 *Arm64Region;
+  CONST CHAR8                 *Arm64Model;
+  CONST CHAR8                 *Arm64SocName;
   //
   // Console attributes. 0 is reserved as disabled.
   //

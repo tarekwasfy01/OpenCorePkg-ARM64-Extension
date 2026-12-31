@@ -15,8 +15,7 @@ typedef INT8 int8_t;
 typedef INT32 int32_t;
 typedef UINT64 uint64_t;
 typedef INT64 tcg_target_long;
-typedef INTN intptr_t;
-typedef UINTN uintptr_t;
+#define intptr_t INTN
 typedef INT32 TCGReg;
 enum { TCG_REG_NONE = -1, TCG_REG_ESP = 4, TCG_REG_EBP = 5 };
 typedef enum { TCG_TYPE_I32, TCG_TYPE_I64 } TCGType;
@@ -54,6 +53,7 @@ static inline INT64 tcg_pcrel_diff(TCGContext *s, const void *target)
 #define tcg_debug_assert(Expression) ((void)0)
 #define g_assert_not_reached() __builtin_trap()
 #include "x64-scalar.c.inc"
+#undef intptr_t
 
 EFI_STATUS
 EFIAPI

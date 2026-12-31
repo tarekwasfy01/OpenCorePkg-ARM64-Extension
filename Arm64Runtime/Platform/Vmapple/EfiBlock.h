@@ -5,6 +5,7 @@
 #ifndef OC_VMAPPLE_EFI_BLOCK_H
 #define OC_VMAPPLE_EFI_BLOCK_H
 #include <Uefi.h>
+#include <stddef.h>
 #include <Protocol/BlockIo.h>
 
 typedef struct {

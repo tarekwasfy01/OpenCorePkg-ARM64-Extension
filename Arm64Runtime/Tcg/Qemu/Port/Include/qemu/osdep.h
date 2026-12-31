@@ -14,14 +14,20 @@
 
 #define CONFIG_TCG 1
 #define CONFIG_INT128_TYPE 1
+#ifndef ARRAY_SIZE
 #define ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
+#endif
 #define DIV_ROUND_UP(n,d) (((n)+(d)-1)/(d))
 #define ROUND_UP(n,d) (((n)+(d)-1)&~((d)-1))
 #define QEMU_ALIGN_UP(n,a) ROUND_UP(n,a)
 #define QEMU_ALIGN_DOWN(n,a) ((n)&~((a)-1))
 #define QEMU_ALIGN_PTR_UP(p,n) ((__typeof__(p))ROUND_UP((uintptr_t)(p),(n)))
+#ifndef MIN
 #define MIN(a,b) ((a)<(b)?(a):(b))
+#endif
+#ifndef MAX
 #define MAX(a,b) ((a)>(b)?(a):(b))
+#endif
 #define g_assert(x) do { if (!(x)) __builtin_trap(); } while (0)
 #define assert(x) g_assert(x)
 #define g_assert_not_reached() __builtin_trap()

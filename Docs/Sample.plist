@@ -1618,8 +1618,30 @@
 		</dict>
 		<key>Arm64Runtime</key>
 		<dict>
+			<key>AuxPath</key>
+			<string></string>
+			<key>Ecid</key>
+			<integer>0</integer>
+			<key>FirmwarePath</key>
+			<string></string>
+			<key>InstructionLimit</key>
+			<integer>1000000000</integer>
+			<key>MemoryMiB</key>
+			<integer>8192</integer>
 			<key>Mode</key>
 			<string>Disabled</string>
+			<key>Model</key>
+			<string></string>
+			<key>RandomSeed</key>
+			<integer>0</integer>
+			<key>Region</key>
+			<string></string>
+			<key>Serial</key>
+			<string></string>
+			<key>SocName</key>
+			<string></string>
+			<key>Vmapple</key>
+			<false/>
 		</dict>
 		<key>Audio</key>
 		<dict>

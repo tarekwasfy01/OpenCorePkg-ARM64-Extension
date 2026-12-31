@@ -22,27 +22,9 @@ static ArenaBlock *First;
 
 void OcTcgHostReset(void) { First = NULL; }
 
-void *memset(void *p, int c, size_t n) {
-    unsigned char *d = p;
-    for (size_t i = 0; i < n; i++) d[i] = (unsigned char)c;
-    return p;
-}
-void *memcpy(void *p, const void *q, size_t n) {
-    unsigned char *d = p; const unsigned char *s = q;
-    for (size_t i = 0; i < n; i++) d[i] = s[i];
-    return p;
-}
-void *memmove(void *p, const void *q, size_t n) {
-    unsigned char *d = p; const unsigned char *s = q;
-    if (d <= s) return memcpy(p, q, n);
-    while (n) { n--; d[n] = s[n]; }
-    return p;
-}
-int memcmp(const void *p, const void *q, size_t n) {
-    const unsigned char *a = p, *b = q;
-    for (size_t i = 0; i < n; i++) if (a[i] != b[i]) return a[i] - b[i];
-    return 0;
-}
+/* EDK II supplies the memory intrinsics. Defining libc spellings here would
+ * collide with IntrinsicLib when this archive is linked into OpenCore.
+ */
 void *g_malloc(size_t n) {
     if (!n) n = 1;
     if (n > sizeof(Arena) - sizeof(ArenaBlock) - 15) __builtin_trap();

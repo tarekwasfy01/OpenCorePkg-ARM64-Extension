@@ -2703,6 +2703,39 @@ OcLoadBootEntry (
     return BootEntry->SystemAction (Context);
   }
 
+#if defined (MDE_CPU_X64)
+  //
+  // Explicit VMApple mode routes the selected Apple entry to the machine.
+  // Entry type is a routing hint only. Firmware authorization remains mandatory.
+  //
+  if (Context->Arm64Vmapple && Context->Arm64RuntimeMode != OcArm64RuntimeDisabled &&
+      (BootEntry->Type & (OC_BOOT_APPLE_OS | OC_BOOT_APPLE_RECOVERY)) != 0 &&
+      BootEntry->DevicePath != NULL && !BootEntry->IsFolder && BootEntry->CustomRead == NULL &&
+      IsArm64BootDevicePath (BootEntry->DevicePath)) {
+    OC_ARM64_BOOT_PROTOCOL    *Runtime;
+    OC_ARM64_VMAPPLE_OPTIONS  Options;
+    Status = LocateArm64BootRuntime (&Runtime);
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+    if (Runtime->StartVmapple == NULL) {
+      return EFI_UNSUPPORTED;
+    }
+    Options.FirmwarePath = Context->Arm64FirmwarePath;
+    Options.AuxPath = Context->Arm64AuxPath;
+    Options.MemoryMiB = Context->Arm64MemoryMiB;
+    Options.InstructionLimit = Context->Arm64InstructionLimit;
+    Options.Ecid = Context->Arm64Ecid;
+    Options.RandomSeed = Context->Arm64RandomSeed;
+    Options.Serial = Context->Arm64Serial;
+    Options.Region = Context->Arm64Region;
+    Options.Model = Context->Arm64Model;
+    Options.SocName = Context->Arm64SocName;
+    DEBUG ((DEBUG_INFO, "OCB: Dispatching selected Apple entry to VMApple\n"));
+    return Runtime->StartVmapple (Runtime, ParentHandle, BootEntry->DevicePath, &Options);
+  }
+#endif
+
   Status = InternalLoadBootEntry (
              Context,
              BootEntry,

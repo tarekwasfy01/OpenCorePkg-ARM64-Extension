@@ -7,14 +7,16 @@
 #include <Protocol/DevicePath.h>
 #include "../../Include/Acidanthera/Protocol/OcArm64Boot.h"
 #include "../Loader/Arm64EfiRunner.h"
+#include "VmappleBoot.h"
 
 STATIC EFI_BOOT_SERVICES *mBs;
 STATIC EFI_SYSTEM_TABLE *mSystem;
+STATIC EFI_HANDLE mImageHandle;
 STATIC EFI_GUID mBootGuid = OC_ARM64_BOOT_GUID;
 
 /* Accept the file path node emitted by OpenCore's removable entry scanner. */
-STATIC EFI_STATUS
-ReadImage (CONST EFI_DEVICE_PATH_PROTOCOL *Path, VOID **Buffer, UINTN *Size)
+EFI_STATUS
+OcArm64ReadAuthenticatedImage (CONST EFI_DEVICE_PATH_PROTOCOL *Path, VOID **Buffer, UINTN *Size)
 {
   EFI_GUID FsGuid = EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
   EFI_GUID SecurityGuid = EFI_SECURITY2_ARCH_PROTOCOL_GUID;
@@ -100,7 +102,7 @@ Start (OC_ARM64_BOOT_PROTOCOL *This, EFI_HANDLE Parent,
   CONST UINTN Pages = 16384;
   (void)This; (void)Parent;
   if (!Path) return EFI_INVALID_PARAMETER;
-  Status = ReadImage (Path, &Image, &Size);
+  Status = OcArm64ReadAuthenticatedImage (Path, &Image, &Size);
   if (EFI_ERROR (Status)) return Status;
   Status = mBs->AllocatePages (AllocateAnyPages, EfiLoaderData, Pages, &Ram);
   if (EFI_ERROR (Status)) goto Finish;
@@ -125,13 +127,23 @@ Finish:
   return Status;
 }
 
+STATIC EFI_STATUS EFIAPI
+StartVmapple (OC_ARM64_BOOT_PROTOCOL *This, EFI_HANDLE Parent,
+              CONST EFI_DEVICE_PATH_PROTOCOL *Path, CONST OC_ARM64_VMAPPLE_OPTIONS *Options)
+{
+  (VOID)This;
+  (VOID)Parent;
+  return OcArm64StartVmapple (mSystem, mImageHandle, Path, Options);
+}
+
 STATIC OC_ARM64_BOOT_PROTOCOL mProtocol = {
-  OC_ARM64_BOOT_REVISION, sizeof (OC_ARM64_BOOT_PROTOCOL), Start
+  OC_ARM64_BOOT_REVISION, sizeof (OC_ARM64_BOOT_PROTOCOL), Start, StartVmapple
 };
 
 EFI_STATUS EFIAPI
 Arm64BootProviderEntry (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 {
+  mImageHandle = ImageHandle;
   mSystem = SystemTable;
   mBs = SystemTable->BootServices;
   return mBs->InstallProtocolInterface (&ImageHandle, &mBootGuid, EFI_NATIVE_INTERFACE, &mProtocol);

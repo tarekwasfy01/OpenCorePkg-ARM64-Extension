@@ -870,7 +870,18 @@ OC_SCHEMA
 STATIC
 OC_SCHEMA
   mUefiArm64RuntimeSchemaEntry[] = {
-  OC_SCHEMA_STRING_IN ("Mode", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.Mode)
+  OC_SCHEMA_STRING_IN ("AuxPath", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.AuxPath),
+  OC_SCHEMA_INTEGER_IN ("Ecid", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.Ecid),
+  OC_SCHEMA_STRING_IN ("FirmwarePath", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.FirmwarePath),
+  OC_SCHEMA_INTEGER_IN ("InstructionLimit", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.InstructionLimit),
+  OC_SCHEMA_INTEGER_IN ("MemoryMiB", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.MemoryMiB),
+  OC_SCHEMA_STRING_IN ("Mode", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.Mode),
+  OC_SCHEMA_STRING_IN ("Model", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.Model),
+  OC_SCHEMA_INTEGER_IN ("RandomSeed", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.RandomSeed),
+  OC_SCHEMA_STRING_IN ("Region", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.Region),
+  OC_SCHEMA_STRING_IN ("Serial", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.Serial),
+  OC_SCHEMA_STRING_IN ("SocName", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.SocName),
+  OC_SCHEMA_BOOLEAN_IN ("Vmapple", OC_GLOBAL_CONFIG, Uefi.Arm64Runtime.Vmapple)
 };
 
 STATIC

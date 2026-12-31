@@ -83,7 +83,8 @@ for source in \
   "$repo_root/Arm64Runtime/Tcg/Tests/RuntimeExecutionTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/VirtualMemoryTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/AmbrosiaSmoke.c" \
-  "$repo_root/Arm64Runtime/Tcg/Tests/JitCodePagesTestEfi.c"; do
+  "$repo_root/Arm64Runtime/Tcg/Tests/JitCodePagesTestEfi.c" \
+  "$repo_root/Arm64Runtime/Tcg/Tests/ProbeMemory.c"; do
   object="$tmp_root/$(basename "$source" .c).obj"
   clang --target=x86_64-pc-windows-msvc -std=c11 -O2 -ffreestanding -fshort-wchar \
     -fno-stack-protector -mno-red-zone -Wall -Wextra -Werror \
@@ -112,7 +113,7 @@ fi
   "$tmp_root/ScalarEmitter.obj" "$tmp_root/ScalarEmitterTest.obj" "$tmp_root/ProbeDecode.obj" "$@" \
   "$tmp_root/AmbrosiaSmoke.obj" "$tmp_root/RuntimeExecutionTest.obj" "$tmp_root/VirtualMemoryTest.obj" \
   "$tmp_root/AbiCompileTest.obj" \
-  "$tmp_root/JitCodePagesTestEfi.obj"
+  "$tmp_root/JitCodePagesTestEfi.obj" "$tmp_root/ProbeMemory.obj"
 
 
 cp "$firmware_root/edk2-i386-vars.fd" "$tmp_root/vars.fd"

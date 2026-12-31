@@ -974,6 +974,17 @@ OcMiscBoot (
   Context->ToggleVoiceOver      = OcToggleVoiceOver;
   Context->PickerMode           = PickerMode;
   Context->Arm64RuntimeMode     = Arm64RuntimeMode;
+  Context->Arm64Vmapple         = Config->Uefi.Arm64Runtime.Vmapple;
+  Context->Arm64FirmwarePath    = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.FirmwarePath);
+  Context->Arm64AuxPath         = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.AuxPath);
+  Context->Arm64MemoryMiB       = Config->Uefi.Arm64Runtime.MemoryMiB;
+  Context->Arm64InstructionLimit = Config->Uefi.Arm64Runtime.InstructionLimit;
+  Context->Arm64Ecid            = Config->Uefi.Arm64Runtime.Ecid;
+  Context->Arm64RandomSeed      = Config->Uefi.Arm64Runtime.RandomSeed;
+  Context->Arm64Serial          = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.Serial);
+  Context->Arm64Region          = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.Region);
+  Context->Arm64Model           = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.Model);
+  Context->Arm64SocName         = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.SocName);
   Context->ConsoleAttributes    = Config->Misc.Boot.ConsoleAttributes;
   Context->PickerAttributes     = Config->Misc.Boot.PickerAttributes;
   Context->PickerVariant        = AsciiPickerVariant;

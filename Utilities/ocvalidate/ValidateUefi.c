@@ -794,6 +794,74 @@ CheckUefiReservedMemory (
   return ErrorCount;
 }
 
+/* Validate the experimental VMApple settings before runtime allocation. */
+STATIC
+BOOLEAN
+ValidVmapplePath (
+  IN CONST CHAR8  *Path
+  )
+{
+  UINTN  Index;
+
+  if (Path == NULL || Path[0] != '\\') {
+    return FALSE;
+  }
+  for (Index = 0; Index < 255 && Path[Index] != '\0'; ++Index) {
+    if ((UINT8)Path[Index] > 127 || Path[Index] == '/' ||
+        (Path[Index] == '.' && Path[Index + 1] == '.')) {
+      return FALSE;
+    }
+  }
+  return (Index > 1) && (Index < 255) && (Path[Index] == '\0');
+}
+
+STATIC
+UINT32
+CheckUefiArm64Runtime (
+  IN OC_GLOBAL_CONFIG  *Config
+  )
+{
+  CONST CHAR8 *Mode;
+  UINT32      Errors;
+  CONST CHAR8 *Fields[4];
+
+  Mode = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.Mode);
+  Errors = 0;
+  if (Mode == NULL || (AsciiStrCmp (Mode, "Disabled") != 0 && AsciiStrCmp (Mode, "Auto") != 0 &&
+      AsciiStrCmp (Mode, "Forced") != 0)) {
+    DEBUG ((DEBUG_WARN, "UEFI->Arm64Runtime->Mode is invalid!\n"));
+    return 1;
+  }
+  if (Config->Uefi.Arm64Runtime.Vmapple) {
+    if (AsciiStrCmp (Mode, "Disabled") == 0) {
+      DEBUG ((DEBUG_WARN, "UEFI->Arm64Runtime->Vmapple requires an enabled Mode!\n"));
+      ++Errors;
+    }
+    if (!ValidVmapplePath (OC_BLOB_GET (&Config->Uefi.Arm64Runtime.FirmwarePath)) ||
+        !ValidVmapplePath (OC_BLOB_GET (&Config->Uefi.Arm64Runtime.AuxPath))) {
+      DEBUG ((DEBUG_WARN, "UEFI->Arm64Runtime requires absolute firmware and aux paths!\n"));
+      ++Errors;
+    }
+    if (Config->Uefi.Arm64Runtime.MemoryMiB < 512 || Config->Uefi.Arm64Runtime.MemoryMiB > 32768 ||
+        (Config->Uefi.Arm64Runtime.InstructionLimit == 0 ||
+         Config->Uefi.Arm64Runtime.InstructionLimit > 100000000000ULL)) {
+      DEBUG ((DEBUG_WARN, "UEFI->Arm64Runtime has invalid memory or instruction limits!\n"));
+      ++Errors;
+    }
+    Fields[0] = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.Serial);
+    Fields[1] = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.Region);
+    Fields[2] = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.Model);
+    Fields[3] = OC_BLOB_GET (&Config->Uefi.Arm64Runtime.SocName);
+    for (UINTN Index = 0; Index < ARRAY_SIZE (Fields); ++Index) {
+      if (Fields[Index] == NULL || AsciiStrLen (Fields[Index]) > 31) {
+        DEBUG ((DEBUG_WARN, "UEFI->Arm64Runtime identity strings must fit 31 bytes!\n"));
+        ++Errors;
+      }
+    }
+  }
+  return Errors;
+}
+
 UINT32
 CheckUefi (
   IN  OC_GLOBAL_CONFIG  *Config
@@ -803,6 +871,7 @@ CheckUefi (
   UINTN                Index;
   STATIC CONFIG_CHECK  UefiCheckers[] = {
     &CheckUefiAPFS,
+    &CheckUefiArm64Runtime,
     &CheckUefiAppleInput,
     &CheckUefiAudio,
     &CheckUefiDrivers,

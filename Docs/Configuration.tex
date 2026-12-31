@@ -6625,6 +6625,24 @@ to an optional runtime provider on X64 firmware. The default value is
 policy. This setting only selects the ARM64 dispatch path; it does not provide an
 ARM64 runtime by itself.
 
+When \texttt{Vmapple} is enabled, selecting an Apple OS or Recovery entry
+whose booter is an ARM64 EFI image starts the VMApple firmware runner. The
+runner reads the configured \texttt{FirmwarePath} and \texttt{AuxPath} from
+the OpenCore volume and uses the selected entry's whole disk as the read-only
+root disk. Both paths are absolute paths on that volume, for example
+\texttt{\textbackslash EFI\textbackslash OC\textbackslash Ambrosia.bin} and
+\texttt{\textbackslash EFI\textbackslash OC\textbackslash aux.img}. The firmware image is checked
+through the firmware Security2 image policy before execution.
+
+\texttt{MemoryMiB} accepts 512 through 32768 and defaults to 8192.
+\texttt{InstructionLimit} accepts 1 through 100000000000 and defaults to
+1000000000. \texttt{Ecid}, \texttt{RandomSeed}, \texttt{Serial},
+\texttt{Region}, \texttt{Model}, and \texttt{SocName} fill the VMApple
+configuration block. A zero random seed requests one from the firmware RNG.
+The runner currently has a single virtual CPU, no writable disk interface,
+and a bounded instruction loop. This setting does not establish support for
+an installed macOS guest or Recovery boot.
+
 \subsection{Drivers}\label{uefidrivers}
 
 Depending on the firmware, a different set of drivers may be required.
