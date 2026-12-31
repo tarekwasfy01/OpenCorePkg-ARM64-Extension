@@ -34,3 +34,16 @@ The EFI test maps guest code and data through page tables, executes guest
 instructions, checks writes and verifies execute-never fault reporting.
 The host test additionally exercises both granules, block mappings, upper
 addresses, permissions, invalid descriptors and register configuration.
+
+## Synchronous exceptions
+
+The optional EL1 model in `../Exceptions/El1.c` handles A64 SVC and ERET
+with EL0t, EL1t and EL1h stack banks. It records ESR, ELR and SPSR and
+selects the synchronous vector. The runtime can also return an HVC exit
+with its syndrome and next PC to a host dispatcher. The EFI test executes
+an HVC and passes the syndrome to the existing host bridge.
+
+This model does not provide a guest EL2, asynchronous interrupts, abort
+vector entry, all PSTATE fields or system register instructions. HVC is
+a host interception and the bridge dispatch is explicitly performed by
+the caller. The test does not establish a macOS boot path.

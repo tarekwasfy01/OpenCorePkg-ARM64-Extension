@@ -22,6 +22,8 @@ struct ARM64_TCG_RUNTIME {
   OcS1Config                 Upper;
   BOOLEAN                    HasLower;
   BOOLEAN                    HasUpper;
+  BOOLEAN                    HasEl1;
+  OcEl1State                 El1;
 };
 
 EFI_STATUS
@@ -88,6 +90,34 @@ Arm64TcgRuntimeSetTranslation (
   if (Upper != NULL) Runtime->Upper = *Upper;
   return EFI_SUCCESS;
 }
+
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetEl1 (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN CONST OcEl1State     *State OPTIONAL
+  )
+{
+  if ((Runtime == NULL) || ((State != NULL) && ((State->vbar & 0x7ff) != 0))) {
+    return EFI_INVALID_PARAMETER;
+  }
+  Runtime->HasEl1 = State != NULL;
+  if (State != NULL) Runtime->El1 = *State;
+  return EFI_SUCCESS;
+}
+
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeGetEl1 (
+  IN CONST ARM64_TCG_RUNTIME *Runtime,
+  OUT OcEl1State             *State
+  )
+  {
+  if ((Runtime == NULL) || (State == NULL)) return EFI_INVALID_PARAMETER;
+  if (!Runtime->HasEl1) return EFI_NOT_READY;
+  *State = Runtime->El1;
+  return EFI_SUCCESS;
+  }
 
 /* Resolve a fetch or data access using the selected translation regime. */
 STATIC EFI_STATUS
@@ -171,6 +201,42 @@ Arm64TcgRuntimeRunBlock (
 
     Instructions[Count] = (UINT32)Bytes[0] | ((UINT32)Bytes[1] << 8) |
                           ((UINT32)Bytes[2] << 16) | ((UINT32)Bytes[3] << 24);
+    // Exception instructions terminate the current block. They are handled
+    // only after prior instructions have committed their state.
+    // HVC is intercepted by the host. No guest EL2 is provided.
+    if (Runtime->HasEl1 && ((Instructions[Count] & 0xffe0001fU) == 0xd4000002U)) {
+      if (Count != 0) break;
+      if (((Cpu->Pstate & 15) != 4) && ((Cpu->Pstate & 15) != 5)) {
+        Exit->Reason = Arm64TcgExitUnsupportedInstruction;
+        return EFI_SUCCESS;
+      }
+      Runtime->El1.esr = (0x16ULL << 26) | (1ULL << 25) | ((Instructions[0] >> 5) & 0xffff);
+      Cpu->Pc += 4;
+      Exit->Reason = Arm64TcgExitHvc;
+      Exit->InstructionCount = 1;
+      Exit->Pc = Cpu->Pc;
+      Exit->Esr = Runtime->El1.esr;
+      return EFI_SUCCESS;
+    }
+    if (Runtime->HasEl1 &&
+        (((Instructions[Count] & 0xffe0001fU) == 0xd4000001U) ||
+         (Instructions[Count] == 0xd69f03e0U))) {
+      if (Count != 0) break;
+      OcEl1Frame Frame = { Cpu->Sp, Cpu->Pc, Cpu->Pstate };
+      if (!OcEl1Step (&Runtime->El1, &Frame, Instructions[0])) {
+        Exit->Reason = Arm64TcgExitUnsupportedInstruction;
+        return EFI_SUCCESS;
+      }
+      Cpu->Sp = Frame.sp;
+      Cpu->Pc = Frame.pc;
+      Cpu->Pstate = Frame.pstate;
+      Exit->InstructionCount = 1;
+      Exit->Pc = Cpu->Pc;
+      Exit->Esr = Runtime->El1.esr;
+      Exit->Reason = Instructions[0] == 0xd69f03e0U
+                     ? Arm64TcgExitBlockComplete : Arm64TcgExitGuestException;
+      return EFI_SUCCESS;
+    }
     Status = OcA64Decode (Instructions[Count], &Decoded);
     if (!EFI_ERROR (Status) &&
         ((Decoded.Kind == OcA64Ldr) || (Decoded.Kind == OcA64Str)) &&

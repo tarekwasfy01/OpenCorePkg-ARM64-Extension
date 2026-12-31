@@ -3,6 +3,7 @@
   SPDX-License-Identifier: GPL-2.0-or-later
 **/
 #include "../GuestVirtualMemory.h"
+#include "../../Bridge/Arm64HostBridge.h"
 
 EFI_STATUS
 EFIAPI
@@ -22,6 +23,10 @@ Arm64TcgTestVirtualMemory (
   ARM64_TCG_EXIT Exit;
   CONST UINT32 Program[] = { 0xd2800542, 0xf9000002, 0xf9400001 };
   EFI_STATUS RunStatus;
+  OcEl1State El1;
+  ARM64_HOST_BRIDGE_CONTEXT Bridge;
+  ARM64_HOST_BRIDGE_REQUEST_V1 *Request;
+  ARM64_HOST_BRIDGE_RESPONSE_V1 *Response;
 
   Services->SetMem (&Memory, sizeof (Memory), 0);
   Services->SetMem (&Cpu, sizeof (Cpu), 0);
@@ -79,7 +84,49 @@ Arm64TcgTestVirtualMemory (
   RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
   if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitMemoryFault ||
       Exit.Far != 0x1000) goto Finish;
-  if (EFI_ERROR (Arm64TcgRuntimeSetTranslation (Runtime, NULL, NULL))) goto Finish;
+  // SVC enters the lower-EL vector and ERET restores the saved frame.
+  Services->SetMem (&El1, sizeof (El1), 0);
+  El1.vbar = 0x1000;
+  El1.sp_el1 = 0xdef0;
+  if (EFI_ERROR (Arm64TcgRuntimeSetEl1 (Runtime, &El1))) goto Finish;
+  ((UINT32 *)((UINT8 *)(UINTN)Ram + 0x3000))[0] = 0xd4024681; // SVC #0x1234
+  ((UINT32 *)((UINT8 *)(UINTN)Ram + 0x3400))[0] = 0xd69f03e0; // ERET
+  Tables[0x2000 / 8 + 1] &= ~(1ULL << 53);
+  Cpu.Pc = 0x1000;
+  Cpu.Sp = 0xabc0;
+  Cpu.Pstate = 0xa0000000;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitGuestException ||
+      Cpu.Pc != 0x1400 || Cpu.Sp != 0xdef0 || (Cpu.Pstate & 15) != 5 ||
+      EFI_ERROR (Arm64TcgRuntimeGetEl1 (Runtime, &El1)) ||
+      El1.elr != 0x1004 || El1.esr != ((0x15ULL << 26) | (1ULL << 25) | 0x1234))
+    goto Finish;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Cpu.Pc != 0x1004 || Cpu.Sp != 0xabc0 ||
+      Cpu.Pstate != 0xa0000000) goto Finish;
+  // Execute HVC in the guest, then route its syndrome to the device bridge.
+  ((UINT32 *)((UINT8 *)(UINTN)Ram + 0x3000))[0] = 0xd409e862; // HVC #0x4f43
+  Cpu.Pc = 0x1000;
+  Cpu.Pstate = 5;
+  Cpu.X[0] = 0x4000;
+  Cpu.X[1] = 0x4080;
+  Request = (ARM64_HOST_BRIDGE_REQUEST_V1 *)((UINT8 *)(UINTN)Ram + 0x4000);
+  Response = (ARM64_HOST_BRIDGE_RESPONSE_V1 *)((UINT8 *)(UINTN)Ram + 0x4080);
+  Services->SetMem (Request, sizeof (*Request), 0);
+  Request->Signature = ARM64_HOST_BRIDGE_SIGNATURE;
+  Request->Version = ARM64_HOST_BRIDGE_VERSION;
+  Request->HeaderSize = sizeof (*Request);
+  Request->TotalSize = sizeof (*Request);
+  Request->Operation = Arm64HostBridgeOperationDiscover;
+  Request->RequestId = 1;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitHvc || Cpu.Pc != 0x1004 ||
+      EFI_ERROR (Arm64HostBridgeInitialize (&Bridge, (VOID *)(UINTN)Ram, 5 * EFI_PAGE_SIZE)) ||
+      EFI_ERROR (Arm64HostBridgeHandleException (&Bridge, Exit.Esr, &Cpu.X[0], Cpu.X[1])) ||
+      Cpu.X[0] != EFI_SUCCESS || Response->RequestId != 1 || Response->Status != EFI_SUCCESS)
+    goto Finish;
+  if (EFI_ERROR (Arm64TcgRuntimeSetEl1 (Runtime, NULL)) ||
+      EFI_ERROR (Arm64TcgRuntimeSetTranslation (Runtime, NULL, NULL))) goto Finish;
   Status = EFI_SUCCESS;
 Finish:
   if (Runtime != NULL) {

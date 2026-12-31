@@ -12,6 +12,7 @@
 
 #include <Uefi.h>
 #include "Mmu/Stage1.h"
+#include "Exceptions/El1.h"
 
 #define ARM64_TCG_RUNTIME_ABI_VERSION  1U
 #define ARM64_TCG_DEFAULT_BLOCK_LIMIT  256U
@@ -120,6 +121,23 @@ Arm64TcgRuntimeSetTranslation (
   IN OUT ARM64_TCG_RUNTIME *Runtime,
   IN CONST OcS1Config     *Lower OPTIONAL,
   IN CONST OcS1Config     *Upper OPTIONAL
+  );
+
+/** Enable or disable the restricted EL1 synchronous exception model.
+  State is copied; pass NULL to disable it. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeSetEl1 (
+  IN OUT ARM64_TCG_RUNTIME *Runtime,
+  IN CONST OcEl1State     *State OPTIONAL
+  );
+
+/** Read the current EL1 exception registers after guest execution. */
+EFI_STATUS
+EFIAPI
+Arm64TcgRuntimeGetEl1 (
+  IN CONST ARM64_TCG_RUNTIME *Runtime,
+  OUT OcEl1State             *State
   );
 
 /**

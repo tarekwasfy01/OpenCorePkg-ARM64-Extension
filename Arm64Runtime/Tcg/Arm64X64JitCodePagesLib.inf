@@ -20,6 +20,7 @@
   GuestMemory.c
   GuestVirtualMemory.c
   Mmu/Stage1.c
+  Exceptions/El1.c
   BlockIndex.c
   Qemu/CpuInfo.c
   Qemu/Decode/A64Decode.c
