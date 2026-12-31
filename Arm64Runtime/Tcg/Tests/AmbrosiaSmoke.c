@@ -10,6 +10,7 @@
 #ifdef OC_AMBROSIA_SMOKE
 #include "AmbrosiaFixture.h"
 #include "../../Platform/Mmio/Pl011.h"
+#include "../../Platform/Mmio/AvpRtc.h"
 
 STATIC VOID
 PrintHex (CHAR16 *Out, UINT64 Value, UINTN Digits)
@@ -47,6 +48,7 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   ARM64_TCG_STATS Stats;
   OcMmioBus Bus;
   OcPl011 Uart;
+  OcAvpRtc Rtc = {0};
   UINT32 Word = 0;
   VOID *Bytes;
   Status = Bs->AllocatePages (AllocateAnyPages, EfiLoaderData, 1, &Ram);
@@ -88,7 +90,8 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   if (EFI_ERROR (Status)) goto Finish;
   OcMmioInit (&Bus);
   OcPl011Init (&Uart);
-  if (!OcMmioRegister (&Bus, 0x20010000, 0x10000, OcPl011Access, &Uart)) {
+  if (!OcMmioRegister (&Bus, 0x20010000, 0x10000, OcPl011Access, &Uart) ||
+      !OcMmioRegister (&Bus, 0x30240000, 0x1000, OcAvpRtcAccess, &Rtc)) {
     Status = EFI_INVALID_PARAMETER;
     goto Finish;
   }

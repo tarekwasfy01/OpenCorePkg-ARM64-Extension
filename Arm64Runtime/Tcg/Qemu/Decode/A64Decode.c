@@ -166,6 +166,7 @@ REG_ARITH_CALLBACK(SUBS_r, OcA64SubsReg)
     ctx->Result.Immediate = a->imm; ctx->Result.Width = a->sf ? 64 : 32; \
     ctx->Result.Auxiliary = a->hw; return true; \
   }
+MOV_CALLBACK(MOVN, OcA64Movn)
 MOV_CALLBACK(MOVZ, OcA64Movz)
 MOV_CALLBACK(MOVK, OcA64Movk)
 

@@ -12,6 +12,13 @@ int OcEl1RegisterAccess(OcEl1Registers *r, OcEl1State *e,
     int read = !!(op & UINT32_C(0x00200000));
     uint32_t write_op = op & ~UINT32_C(0x00200000);
     uint64_t *reg;
+    /* Advertise only the implemented stage-one granules and PA width.
+       This model has no 64K granule or stage-two translation. */
+    if (op == UINT32_C(0xd5380700)) {
+        *is_read = 1;
+        *value = UINT64_C(5) | (UINT64_C(1) << 20) | (UINT64_C(15) << 24);
+        return 1;
+    }
     switch (write_op) {
     case 0xd5181000: reg = &r->sctlr; break;
     case 0xd5181040: reg = &r->cpacr; break;

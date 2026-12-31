@@ -225,8 +225,11 @@ int OcTcgProbePrepare(void *buffer, size_t size, const unsigned *words,
                 tcg_gen_st_i64(value, tcg_env, d.rd*8);
             continue;
         }
-        if (d.kind == OcProbeMovz) {
-            tcg_gen_movi_i64(value, (uint64_t)(unsigned)d.immediate << d.shift);
+        if (d.kind == OcProbeMovz || d.kind == OcProbeMovn) {
+            tcg_gen_movi_i64(value, (d.kind == OcProbeMovn && d.width == 64) ?
+                ~((uint64_t)(unsigned)d.immediate << d.shift) :
+                (d.kind == OcProbeMovn ? (uint32_t)~((uint32_t)d.immediate << d.shift) :
+                 (uint64_t)(unsigned)d.immediate << d.shift));
         } else if (d.kind == OcProbeMovk) {
             tcg_gen_ld_i64(value, tcg_env, d.rd * sizeof(uint64_t));
             tcg_gen_andi_i64(value, value, ~((uint64_t)0xffff << d.shift));

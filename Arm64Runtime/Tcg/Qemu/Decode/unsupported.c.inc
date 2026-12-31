@@ -5,9 +5,7 @@ static bool trans_ADDG_i(DisasContext *ctx, arg_ADDG_i *a) {
 static bool trans_SUBG_i(DisasContext *ctx, arg_SUBG_i *a) {
   (void)ctx; (void)a; return false;
 }
-static bool trans_MOVN(DisasContext *ctx, arg_MOVN *a) {
-  (void)ctx; (void)a; return false;
-}
+
 static bool trans_SMAX_i(DisasContext *ctx, arg_SMAX_i *a) {
   (void)ctx; (void)a; return false;
 }
