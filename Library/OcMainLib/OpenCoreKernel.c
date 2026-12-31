@@ -45,6 +45,93 @@ STATIC BOOLEAN            mCustomKernelDirectoryInProgress;
 
 STATIC
 VOID
+OcKernelLoadAndReserveKext (
+  IN     OC_KERNEL_ADD_ENTRY  *Kext,
+  IN     UINT32               Index,
+  IN     BOOLEAN              IsForced,
+  IN     EFI_FILE_PROTOCOL    *RootFile,
+  IN     OC_STORAGE_CONTEXT   *Storage,
+  IN     OC_GLOBAL_CONFIG     *Config,
+  IN     KERNEL_CACHE_TYPE    CacheType,
+  IN     BOOLEAN              Is32Bit,
+  IN OUT UINT32               *ReservedExeSize,
+  IN OUT UINT32               *ReservedInfoSize,
+  IN OUT UINT32               *NumReservedKexts
+  );
+
+#ifdef MACHO_LIB_ACCEPT_ARM64
+STATIC
+VOID
+OcKernelPreflightAotKexts (
+  IN OC_STORAGE_CONTEXT  *Storage,
+  IN OC_GLOBAL_CONFIG    *Config
+  )
+{
+  UINT32               Index;
+  UINT32               ReservedExeSize;
+  UINT32               ReservedInfoSize;
+  UINT32               NumReservedKexts;
+  OC_KERNEL_ADD_ENTRY  *Entry;
+  OC_KERNEL_ADD_ENTRY  Probe;
+
+  for (Index = 0; Index < Config->Kernel.Add.Count; Index++) {
+    Entry = Config->Kernel.Add.Values[Index];
+    if (AsciiStrStr (OC_BLOB_GET (&Entry->Comment), "AOT") == NULL) {
+      continue;
+    }
+    Probe = *Entry;
+    Probe.ImageData = NULL;
+    Probe.ImageDataSize = 0;
+    Probe.PlistData = NULL;
+    Probe.PlistDataSize = 0;
+    ReservedExeSize = 0;
+    ReservedInfoSize = 0;
+    NumReservedKexts = 0;
+
+    OcKernelLoadAndReserveKext (
+      &Probe,
+      Index,
+      FALSE,
+      NULL,
+      Storage,
+      Config,
+      CacheTypePrelinked,
+      FALSE,
+      &ReservedExeSize,
+      &ReservedInfoSize,
+      &NumReservedKexts
+      );
+
+    DEBUG ((
+      Probe.Enabled && (NumReservedKexts != 0)
+        && (Probe.ImageData != NULL) && (Probe.PlistData != NULL)
+        ? DEBUG_INFO : DEBUG_WARN,
+      "OC: AOT Kernel/Add preflight %a (%a) - %a\n",
+      OC_BLOB_GET (&Probe.BundlePath),
+      OC_BLOB_GET (&Probe.Comment),
+      Probe.Enabled && (NumReservedKexts != 0)
+        && (Probe.ImageData != NULL) && (Probe.PlistData != NULL)
+        ? "accepted" : "rejected"
+      ));
+
+    if (!Probe.Enabled || (NumReservedKexts == 0)
+      || (Probe.ImageData == NULL) || (Probe.PlistData == NULL)) {
+      // Do not let the normal injection pass retry a failed AOT handoff.
+      Entry->Enabled = FALSE;
+    }
+
+    if (Probe.ImageData != NULL) {
+      FreePool (Probe.ImageData);
+    }
+    if (Probe.PlistData != NULL) {
+      FreePool (Probe.PlistData);
+    }
+  }
+}
+#endif
+
+STATIC
+VOID
 OcKernelConfigureCapabilities (
   IN OUT EFI_LOADED_IMAGE_PROTOCOL  *LoadedImage,
   IN     UINT32                     Capabilities
@@ -1575,6 +1662,9 @@ OcLoadKernelSupport (
     }
 
     OcImageLoaderRegisterConfigure (OcKernelConfigureCapabilities);
+#ifdef MACHO_LIB_ACCEPT_ARM64
+    OcKernelPreflightAotKexts (Storage, Config);
+#endif
   } else {
     DEBUG ((DEBUG_ERROR, "OC: Failed to enable vfs - %r\n", Status));
   }

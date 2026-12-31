@@ -1675,4 +1675,13 @@ FatFilterArchitecture64 (
   IN OUT UINT32  *FileSize
   );
 
+/**
+  Moves file pointer and size to an ARM64 slice in a FAT Mach-O.
+**/
+EFI_STATUS
+FatFilterArchitectureArm64 (
+  IN OUT UINT8   **FileData,
+  IN OUT UINT32  *FileSize
+  );
+
 #endif // OC_MACHO_LIB_H

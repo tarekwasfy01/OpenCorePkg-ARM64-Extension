@@ -911,6 +911,7 @@ MACH_X (
   UINTN                    TopOfCommand;
   UINT32                   CommandsSize;
   BOOLEAN                  Result;
+  BOOLEAN                  CpuAccepted;
 
   ASSERT (FileData != NULL);
   ASSERT (FileSize > 0);
@@ -935,6 +936,13 @@ MACH_X (
  #ifdef MACHO_LIB_32
     Status = FatFilterArchitecture32 ((UINT8 **)&MachData, &FileSize);
  #else
+ #ifdef MACHO_LIB_ACCEPT_ARM64
+    if (  (FileSize >= sizeof (MACH_HEADER_64))
+       && (((MACH_HEADER_64 *)MachData)->CpuType == MachCpuTypeArm64))
+    {
+      Status = FatFilterArchitectureArm64 ((UINT8 **)&MachData, &FileSize);
+    } else
+ #endif
     Status = FatFilterArchitecture64 ((UINT8 **)&MachData, &FileSize);
  #endif
     if (EFI_ERROR (Status)) {
@@ -1010,19 +1018,24 @@ MACH_X (
   // Carefully audit all "Assumption:" remarks before modifying these checks.
   //
  #ifdef MACHO_LIB_32
-  if (  (MachHeader->CpuType != MachCpuTypeI386)
+  CpuAccepted = MachHeader->CpuType == MachCpuTypeI386;
  #else
-  if ((MachHeader->CpuType != MachCpuTypeX8664)
+  CpuAccepted = MachHeader->CpuType == MachCpuTypeX8664;
+ #ifdef MACHO_LIB_ACCEPT_ARM64
+  CpuAccepted = CpuAccepted || MachHeader->CpuType == MachCpuTypeArm64;
  #endif
+ #endif
+
+  if (  !CpuAccepted
      || (  (MachHeader->FileType != MachHeaderFileTypeKextBundle)
         && (MachHeader->FileType != MachHeaderFileTypeExecute)
         && (MachHeader->FileType != MachHeaderFileTypeFileSet)
  #ifdef MACHO_LIB_32
         && (MachHeader->FileType != MachHeaderFileTypeObject)))
-  {
  #else
-           )) {
+           ))
  #endif
+  {
     return FALSE;
   }
 
