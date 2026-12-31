@@ -624,6 +624,12 @@ Arm64TcgRuntimeRunBlock (
 #endif
       DataAddress = (Decoded.Rn == 31 ? Cpu->Sp : Cpu->X[Decoded.Rn]) +
                     (UINT64)(INT64)(Decoded.PostIndex ? 0 : Decoded.Immediate);
+      if (Decoded.RegOffset) {
+        UINT64 Offset = Decoded.Rm == 31 ? 0 : Cpu->X[Decoded.Rm];
+        if (Decoded.OffsetOption == 2) Offset = (UINT32)Offset;
+        if (Decoded.OffsetOption == 6) Offset = (UINT64)(INT64)(INT32)Offset;
+        DataAddress += Offset << Decoded.OffsetShift;
+      }
       if (Runtime->Mmio != NULL) {
         UINT64 Physical, Value = 0;
         UINTN Size = (UINTN)1 << Decoded.Width;

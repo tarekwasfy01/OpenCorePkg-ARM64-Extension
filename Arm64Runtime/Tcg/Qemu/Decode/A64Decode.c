@@ -217,6 +217,19 @@ PAIR_CALLBACK(LDP, OcA64Ldp, 1)
 MEM_CALLBACK(LDR_i, OcA64Ldr)
 MEM_CALLBACK(STR_i, OcA64Str)
 
+/* Register offset addressing supports UXTW, LSL, SXTW and SXTX. */
+#define REG_MEM_CALLBACK(Name, KindValue) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    if (a->opt != 2 && a->opt != 3 && a->opt != 6 && a->opt != 7) return false; \
+    ctx->Result.Kind = KindValue; ctx->Result.Rd = a->rt; ctx->Result.Rn = a->rn; \
+    ctx->Result.Rm = a->rm; ctx->Result.Width = a->sz; ctx->Result.Sign = a->sign; \
+    ctx->Result.Extend = a->ext; ctx->Result.RegOffset = 1; \
+    ctx->Result.OffsetOption = a->opt; ctx->Result.OffsetShift = a->s ? a->sz : 0; \
+    return true; \
+  }
+REG_MEM_CALLBACK(STR, OcA64Str)
+REG_MEM_CALLBACK(LDR, OcA64Ldr)
+
 EFI_STATUS
 EFIAPI
 OcA64Decode (

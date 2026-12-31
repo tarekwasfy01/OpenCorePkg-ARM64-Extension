@@ -23,7 +23,17 @@ void OcTcgEmitMemory(const OcProbeInstruction *d, unsigned index)
     unsigned bytes = 1u << d->width;
 
     tcg_gen_ld_i64(address, tcg_env, d->rn * 8);
-    tcg_gen_addi_i64(address, address, (int64_t)d->immediate);
+    if (d->reg_offset) {
+        TCGv_i64 offset = tcg_temp_new_i64();
+        if (d->rm == 31) tcg_gen_movi_i64(offset, 0);
+        else tcg_gen_ld_i64(offset, tcg_env, d->rm * 8);
+        if (d->offset_option == 2) tcg_gen_ext32u_i64(offset, offset);
+        if (d->offset_option == 6) tcg_gen_ext32s_i64(offset, offset);
+        if (d->offset_shift) tcg_gen_shli_i64(offset, offset, d->offset_shift);
+        tcg_gen_add_i64(address, address, offset);
+    } else {
+        tcg_gen_addi_i64(address, address, (int64_t)d->immediate);
+    }
     /* A pre-resolved virtual access can supply a span and its guest base. */
     tcg_gen_ld_i64(limit, tcg_env, STATE_OFFSET(address_bias));
     tcg_gen_brcond_i64(TCG_COND_LTU, address, limit, fault);

@@ -56,6 +56,8 @@ int OcProbeDecode(unsigned word, OcProbeInstruction *out) {
         out->rd = d.Rd;
         out->rn = d.Rn;
         out->width = d.Width;
+        out->reg_offset = d.RegOffset; out->rm = d.Rm;
+        out->offset_option = d.OffsetOption; out->offset_shift = d.OffsetShift;
         out->sign = d.Sign;
         out->extend = d.Extend;
         out->immediate = d.PostIndex ? 0 : d.Immediate;

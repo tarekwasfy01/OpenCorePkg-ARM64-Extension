@@ -43,6 +43,7 @@ typedef struct {
   INT32        Bit;
   INT32        Rm, ShiftType, ShiftAmount;
   INT32        Rt2, PairDelta, LogicOp, Invert;
+  INT32        RegOffset, OffsetOption, OffsetShift;
 } OC_A64_DECODED;
 
 /**

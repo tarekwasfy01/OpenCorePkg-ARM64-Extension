@@ -8,6 +8,7 @@ enum { OcProbeMovz, OcProbeMovk, OcProbeAdd, OcProbeSub, OcProbeNop, OcProbeB, O
        OcProbeBCond, OcProbeCb, OcProbeTb, OcProbeBr, OcProbeBlr, OcProbeRet, OcProbeAdr, OcProbeAdrp, OcProbeAddReg, OcProbeAddsReg, OcProbeSubReg, OcProbeSubsReg, OcProbeLdp, OcProbeStp, OcProbeLogic, OcProbeBitfield };
 typedef struct {
     unsigned kind, rd, rn, shift, width, sign, extend, condition, bit, rm, shift_type, rt2, writeback, logic_op, invert;
+    unsigned reg_offset, offset_option, offset_shift;
     int delta;
     int immediate;
 } OcProbeInstruction;

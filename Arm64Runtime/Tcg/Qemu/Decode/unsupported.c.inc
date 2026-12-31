@@ -248,12 +248,6 @@ static bool trans_STR_v_i(DisasContext *ctx, arg_STR_v_i *a) {
 static bool trans_LDR_v_i(DisasContext *ctx, arg_LDR_v_i *a) {
   (void)ctx; (void)a; return false;
 }
-static bool trans_STR(DisasContext *ctx, arg_STR *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_LDR(DisasContext *ctx, arg_LDR *a) {
-  (void)ctx; (void)a; return false;
-}
 static bool trans_STR_v(DisasContext *ctx, arg_STR_v *a) {
   (void)ctx; (void)a; return false;
 }
