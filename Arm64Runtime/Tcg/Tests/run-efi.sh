@@ -89,6 +89,10 @@ fi
   "$tmp_root/AbiCompileTest.obj" \
   "$tmp_root/JitCodePagesTestEfi.obj"
 
+if [ -n "${OC_AMBROSIA_DISK:-}" ]; then
+  cp "$OC_AMBROSIA_DISK" "$tmp_root/esp/root.img"
+fi
+
 cp "$firmware_root/edk2-i386-vars.fd" "$tmp_root/vars.fd"
 python3 - "$tmp_root/vars.fd" <<'PY'
 from pathlib import Path
@@ -100,7 +104,7 @@ if len(data) < 512 * 1024:
     path.write_bytes(data + (b"\xff" * (512 * 1024 - len(data))))
 PY
 
-"$qemu" -L "$firmware_root" -M q35 -accel tcg -m 256 \
+"$qemu" -L "$firmware_root" -M q35 -accel tcg -m "${OC_EFI_VM_MEMORY:-256}" \
   -display none -monitor none -serial "file:$console_log" \
   -drive "if=pflash,format=raw,readonly=on,file=$firmware_root/edk2-x86_64-code.fd" \
   -drive "if=pflash,format=raw,file=$tmp_root/vars.fd" \

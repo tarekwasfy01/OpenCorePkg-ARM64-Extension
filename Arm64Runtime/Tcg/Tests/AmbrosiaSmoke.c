@@ -4,6 +4,7 @@
   SPDX-License-Identifier: GPL-2.0-or-later
 **/
 #include <Uefi.h>
+#include <Protocol/SimpleFileSystem.h>
 #include "../Arm64TcgRuntime.h"
 #include "../GuestMemory.h"
 
@@ -31,6 +32,19 @@ ReadTsc (VOID)
   return ((UINT64)High << 32) | Low;
 }
 
+typedef struct {
+  CHAR16 Text[1024];
+  UINTN Count;
+} SmokeSerial;
+
+STATIC VOID
+SmokeSerialWrite (VOID *Context, UINT8 Byte)
+{
+  SmokeSerial *Serial = Context;
+  if (Serial->Count + 1 < sizeof (Serial->Text) / sizeof (Serial->Text[0]))
+    Serial->Text[Serial->Count++] = Byte < 128 ? Byte : '?';
+}
+
 /* Deterministic clock for the smoke harness, in microseconds. */
 STATIC UINT64
 SmokeClock (VOID *Context)
@@ -38,11 +52,48 @@ SmokeClock (VOID *Context)
   return *(UINT64 *)Context;
 }
 
+/* Optional raw disk on the EFI test volume. The file stays open during the probe. */
+STATIC EFI_FILE_PROTOCOL *
+OpenSmokeDisk (EFI_BOOT_SERVICES *Bs)
+{
+  EFI_GUID Guid = EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
+  EFI_HANDLE *Handles = NULL;
+  UINTN Count = 0;
+  EFI_FILE_PROTOCOL *File = NULL;
+  if (EFI_ERROR (Bs->LocateHandleBuffer (ByProtocol, &Guid, NULL, &Count, &Handles))) return NULL;
+  for (UINTN I = 0; I < Count && File == NULL; ++I) {
+    EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *Fs;
+    EFI_FILE_PROTOCOL *Root;
+    if (EFI_ERROR (Bs->HandleProtocol (Handles[I], &Guid, (VOID **)&Fs))) continue;
+    if (EFI_ERROR (Fs->OpenVolume (Fs, &Root))) continue;
+    if (EFI_ERROR (Root->Open (Root, &File, L"\\root.img", EFI_FILE_MODE_READ, 0))) File = NULL;
+    Root->Close (Root);
+  }
+  Bs->FreePool (Handles);
+  return File;
+}
+
+typedef struct {
+  ARM64_TCG_RUNTIME_CONFIG *Config;
+  EFI_FILE_PROTOCOL *Disk;
+} SmokeDiskContext;
+
+STATIC int
+ReadSmokeDisk (VOID *Context, unsigned Disk, UINT64 Offset, VOID *Buffer, size_t Length)
+{
+  SmokeDiskContext *State = Context;
+  UINTN Size = Length;
+  if (Disk != 0 || !State->Disk) return 0;
+  if (EFI_ERROR (State->Disk->SetPosition (State->Disk, Offset))) return 0;
+  if (EFI_ERROR (State->Disk->Read (State->Disk, &Size, Buffer))) return 0;
+  return Size == Length;
+}
+
 STATIC VOID *
 ResolveDma (VOID *Context, UINT64 Address, size_t Length)
 {
   VOID *Span = NULL;
-  if (EFI_ERROR (Arm64TcgResolveSpan (Context, Address, Length, &Span))) return NULL;
+  if (EFI_ERROR (Arm64TcgResolveSpan (((SmokeDiskContext *)Context)->Config, Address, Length, &Span))) return NULL;
   return Span;
 }
 
@@ -59,24 +110,29 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   OcEl1State El1;
   OcEl1Registers Regs;
   EFI_STATUS Status;
-  UINTN Steps = 0;
+  UINTN Steps = 0, RamPages = 1;
   UINT64 Start, Elapsed, GuestMicros = 0;
   ARM64_TCG_STATS Stats;
   OcMmioBus Bus;
   OcPl011 Uart;
+  STATIC SmokeSerial Serial;
+  SystemTable->BootServices->SetMem (&Serial, sizeof (Serial), 0);
   OcAvpRtc Rtc = { SmokeClock, &GuestMicros, 0, 0 };
-  OcBdif Bdif = { ResolveDma, NULL, &Config };
+  SmokeDiskContext Disk = { &Config, NULL };
+  OcBdif Bdif = { ResolveDma, ReadSmokeDisk, &Disk };
   UINT32 Word = 0;
   VOID *Bytes;
-  Status = Bs->AllocatePages (AllocateAnyPages, EfiLoaderData, 1, &Ram);
-  if (EFI_ERROR (Status)) return Status;
+  Disk.Disk = OpenSmokeDisk (Bs);
+  if (Disk.Disk) RamPages = 16384;
+  Status = Bs->AllocatePages (AllocateAnyPages, EfiLoaderData, RamPages, &Ram);
+  if (EFI_ERROR (Status)) goto Finish;
   Status = Bs->AllocatePages (AllocateAnyPages, EfiLoaderData, 256, &Firmware);
   if (EFI_ERROR (Status)) goto Finish;
   Status = Bs->AllocatePages (AllocateAnyPages, EfiLoaderData, 16, &ConfigPage);
   if (EFI_ERROR (Status)) goto Finish;
   Bs->SetMem ((VOID *)(UINTN)ConfigPage, 16 * EFI_PAGE_SIZE, 0);
   *(UINT32 *)((UINT8 *)(UINTN)ConfigPage + 4) = 1;
-  *(UINT64 *)((UINT8 *)(UINTN)ConfigPage + 0x20) = EFI_PAGE_SIZE;
+  *(UINT64 *)((UINT8 *)(UINTN)ConfigPage + 0x20) = RamPages * EFI_PAGE_SIZE;
   Bs->SetMem ((VOID *)(UINTN)Firmware, 256 * EFI_PAGE_SIZE, 0);
   Bs->CopyMem ((VOID *)(UINTN)Firmware, (VOID *)mAmbrosia, sizeof (mAmbrosia));
   Bs->SetMem (&Config, sizeof (Config), 0);
@@ -87,7 +143,8 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   Config.StructureSize = sizeof (Config);
   Config.GuestRam = (VOID *)(UINTN)Ram;
   Config.GuestRamBase = 0x100000000ULL;
-  Config.GuestRamSize = EFI_PAGE_SIZE;
+  Config.GuestRamSize = RamPages * EFI_PAGE_SIZE;
+  Bs->SetMem ((VOID *)(UINTN)Ram, Config.GuestRamSize, 0);
   Config.AuxRam = (VOID *)(UINTN)Firmware;
   Config.AuxRamBase = 0x100000;
   Config.AuxRamSize = 256 * EFI_PAGE_SIZE;
@@ -107,6 +164,8 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   if (EFI_ERROR (Status)) goto Finish;
   OcMmioInit (&Bus);
   OcPl011Init (&Uart);
+  Uart.output = SmokeSerialWrite;
+  Uart.context = &Serial;
   if (!OcMmioRegister (&Bus, 0x20010000, 0x10000, OcPl011Access, &Uart) ||
       !OcMmioRegister (&Bus, 0x30240000, 0x1000, OcAvpRtcAccess, &Rtc) ||
       !OcMmioRegister (&Bus, 0x30000000, 0x200000, OcBdifAccess, &Bdif)) {
@@ -129,6 +188,7 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
         Exit.Reason == Arm64TcgExitHalted) break;
   }
   Elapsed = ReadTsc () - Start;
+  if (Serial.Count) SystemTable->ConOut->OutputString (SystemTable->ConOut, Serial.Text);
   Bs->SetMem (&Stats, sizeof (Stats), 0);
   Arm64TcgRuntimeGetStats (Runtime, &Stats);
   if (!EFI_ERROR (Arm64TcgResolveSpan (&Config, Cpu.Pc, 4, &Bytes)))
@@ -153,10 +213,11 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS Ambrosia probe complete\r\n");
   // A diagnostic stop is expected while the instruction set remains partial.
 Finish:
+  if (Disk.Disk) Disk.Disk->Close (Disk.Disk);
   if (Runtime != NULL) Arm64TcgRuntimeDestroy (&Runtime);
   if (ConfigPage) Bs->FreePages (ConfigPage, 16);
   if (Firmware) Bs->FreePages (Firmware, 256);
-  if (Ram) Bs->FreePages (Ram, 1);
+  if (Ram) Bs->FreePages (Ram, RamPages);
   return Status;
 }
 #endif
