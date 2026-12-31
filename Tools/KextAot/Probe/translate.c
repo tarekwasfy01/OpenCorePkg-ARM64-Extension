@@ -126,6 +126,16 @@ static int decode_zero(const uint8_t *text, uint32_t n) {
            FD_TYPE(&instruction) == FDI_RET;
 }
 
+static int decode_constant(const uint8_t *text, uint32_t n, uint32_t *value) {
+    FdInstr instruction;
+    return n == 6 && text[0] == 0xb8 && fd_decode(text, 5, 64, 0, &instruction) == 5 &&
+           (FD_TYPE(&instruction) == FDI_MOV || FD_TYPE(&instruction) == FDI_MOVABS) &&
+           text[5] == 0xc3 &&
+           fd_decode(text + 5, 1, 64, 0, &instruction) == 1 &&
+           FD_TYPE(&instruction) == FDI_RET &&
+           ((*value = read32(text + 1)), 1);
+}
+
 static void emit_object(void) {
     output[0] = MH_MAGIC_64;
     output[1] = CPU_ARM64;
@@ -316,18 +326,34 @@ int aot_smoke_cases(void) {
     if (info.reloc_count)
         return translate_memcmp(input + 4, size, text, &info);
     if (!decode(text, info.length, &mask)) {
-        if (!decode_zero(text, info.length))
+        if (decode_zero(text, info.length)) {
+            generated[0] = 0x2a1f03e0;  /* mov w0, wzr */
+            generated[1] = 0xd65f03c0;  /* ret */
+            generated[2] = 0xd503201f;  /* nop */
+            generated[3] = 0xd503201f;  /* nop */
+            __asm__ volatile ("dc cvau, %0; dsb ish; ic ivau, %0; dsb ish; isb"
+                              : : "r"(generated) : "memory");
+            uint32_t (*volatile translated_zero)(uint32_t) = (void *)generated;
+            const uint32_t zero_cases[] = {0, 1, 0xffffffff, 0x87654321};
+            for (unsigned i = 0; i < sizeof(zero_cases) / sizeof(*zero_cases); ++i)
+                if (translated_zero(zero_cases[i]) != 0)
+                    return 1;
+            emit_object();
+            return 0;
+        }
+        uint32_t constant = 0;
+        if (!decode_constant(text, info.length, &constant))
             return 2;
-        generated[0] = 0x2a1f03e0;  /* mov w0, wzr */
-        generated[1] = 0xd65f03c0;  /* ret */
-        generated[2] = 0xd503201f;  /* nop */
-        generated[3] = 0xd503201f;  /* nop */
+        generated[0] = 0x52800000 | ((constant & 0xffff) << 5);
+        generated[1] = 0x72a00000 | ((constant >> 16) << 5);
+        generated[2] = 0xd65f03c0;
+        generated[3] = 0xd503201f;
         __asm__ volatile ("dc cvau, %0; dsb ish; ic ivau, %0; dsb ish; isb"
                           : : "r"(generated) : "memory");
-        uint32_t (*volatile translated_zero)(uint32_t) = (void *)generated;
-        const uint32_t zero_cases[] = {0, 1, 0xffffffff, 0x87654321};
-        for (unsigned i = 0; i < sizeof(zero_cases) / sizeof(*zero_cases); ++i)
-            if (translated_zero(zero_cases[i]) != 0)
+        uint32_t (*volatile translated_constant)(uint32_t) = (void *)generated;
+        const uint32_t constant_cases[] = {0, 1, 0xffffffff, 0x87654321};
+        for (unsigned i = 0; i < sizeof(constant_cases) / sizeof(*constant_cases); ++i)
+            if (translated_constant(constant_cases[i]) != constant)
                 return 1;
         emit_object();
         return 0;

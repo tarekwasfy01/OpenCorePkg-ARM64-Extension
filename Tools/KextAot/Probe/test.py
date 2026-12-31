@@ -48,6 +48,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     cases = [("mask1", 1, 0xc3, None, False), ("mask2", 0x87654321, 0xc3, None, False),
              ("zero", 0, None, "__zero__", False),
+             ("constant", 0x12345678, None, "__const__", False),
              ("bad-ret", 3, 0xcc, None, True), ("memcmp", 3, None, "_memcmp", False),
              ("other-import", 3, None, "_unbound", True),
              ("bad-relocation", 3, None, "_memcmp", True),
@@ -60,6 +61,8 @@ def main():
         assembly = args.out / (name + ".s")
         if symbol == "__zero__":
             assembly.write_text(".text\n.byte 0x31, 0xc0, 0xc3\n")
+        elif symbol == "__const__":
+            assembly.write_text(".text\n.byte 0xb8\n.long 0x12345678\n.byte 0xc3\n")
         elif symbol:
             assembly.write_text(f".text\n.globl _probe\n_probe:\n"
                                 f".byte 0x81, 0xe2\n.long {mask}\njmp {symbol}\n")
@@ -104,7 +107,7 @@ def main():
             continue
         assert b"BOOT-TRANSLATE PASS (6 comparisons)\r\n" in log and match, log
         output = bytes.fromhex(match[1].decode())
-        subtype = 0xc0000002 if symbol and symbol != "__zero__" else 2
+        subtype = 0xc0000002 if symbol and symbol not in ("__zero__", "__const__") else 2
         filetype = 11 if linked else 1
         assert struct.unpack_from("<4I", output) == (0xfeedfacf, 0x0100000c, subtype, filetype)
         if linked:
@@ -120,6 +123,13 @@ def main():
                 assert len(output) == 200
                 assert struct.unpack_from("<4I", output, 184) == (
                     0x2a1f03e0, 0xd65f03c0, 0xd503201f, 0xd503201f)
+                (args.out / (name + ".arm64e.o")).write_bytes(output)
+                print(f"{name}: translated at boot and executed")
+                continue
+            if symbol == "__const__":
+                assert len(output) == 200
+                assert struct.unpack_from("<4I", output, 184) == (
+                    0x528acf00, 0x72a24680, 0xd65f03c0, 0xd503201f)
                 (args.out / (name + ".arm64e.o")).write_bytes(output)
                 print(f"{name}: translated at boot and executed")
                 continue
