@@ -5,6 +5,30 @@ Updated: 2026-12-30
 This document separates working code and measured results from proposed work.
 It is a checkpoint for the ARM64 OpenCore extension, not a macOS boot claim.
 
+## Latest runtime checkpoint
+
+The runtime now exercises stage-1 translation, EL1 exception delivery, a
+virtual timer, a partial single-CPU GICv3, MMIO dispatch and the VMApple
+doorbell and HVC filter. OVMF tests execute guest instructions through both
+the scalar adapter and the EDK-built QEMU TCG probe path. The EFI console
+test follows guest system-table and protocol pointers through an HVC
+trampoline and returns to the guest. Host tests cover device and console
+bounds. See `Platform/Gic`, `Platform/Vmapple` and `Efi` for scope.
+
+The linked steelbrain experiment reports macOS 27 boots using Linux,
+Ambrosia, Reims and its pinned QEMU fork. Its installed VM and auxiliary
+storage are prerequisites. Its results are external measurements. Our
+runtime still lacks the complete Apple firmware, boot services, platform
+devices, storage and a validated macOS boot path. The console is a test
+adapter and has no production picker handoff. No Recovery or desktop
+success or integrated macOS performance ratio has been measured.
+
+Run the two EFI regression modes with `Tcg/Tests/run-efi.sh`, setting
+`OC_QEMU_TCG_LIBRARY` and `OC_QEMU_RUNTIME_LIBRARY` to the EDK-built
+libraries for the QEMU TCG mode. Without these variables the script uses
+the scalar adapter. The table below describes the earlier checkpoint and
+retains its historical context.
+
 ## Work-front overview
 
 | Work front | Present evidence | Missing work / blocker | Next useful gate |
