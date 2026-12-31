@@ -29,6 +29,10 @@
   ../Platform/Mmio/VmappleDoorbell.c
   ../Platform/Gic/GicV3.c
   ../Platform/Vmapple/Smccc.c
+  ../Platform/Vmapple/ConfigPage.c
+  ../Platform/Vmapple/EfiBlock.c
+  ../Platform/Vmapple/Machine.c
+  ../Platform/Vmapple/Run.c
   ../Efi/Console.c
   ../Efi/Memory.c
   ../Efi/BootServices.c

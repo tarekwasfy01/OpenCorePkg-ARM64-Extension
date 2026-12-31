@@ -17,6 +17,7 @@
 typedef UINT32 (EFIAPI *JIT_PROBE)(VOID);
 
 EFI_BOOT_SERVICES *gBS;
+EFI_STATUS EFIAPI OcTestVmappleEfiDisk (VOID);
 extern UINTN mRuntimeFailureStage;
 extern UINTN mConsoleTestStage;
 
@@ -218,6 +219,12 @@ EfiMain (
 
   (VOID)ImageHandle;
   gBS = SystemTable->BootServices;
+  Status = OcTestVmappleEfiDisk ();
+  if (EFI_ERROR (Status)) {
+    SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL VMApple EFI disk adapter\r\n");
+    return Status;
+  }
+  SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS VMApple EFI disk adapter\r\n");
   Status = Arm64TcgTestA64Decode ();
   if (EFI_ERROR (Status)) {
     SystemTable->ConOut->OutputString (SystemTable->ConOut, L"FAIL QEMU A64 decoder\r\n");

@@ -1,0 +1,16 @@
+PASS VMApple EFI disk adapter
+PASS QEMU A64 decoder
+PASS EFI runtime execution
+PASS QEMU TCG runtime backend
+PASS EFI virtual memory
+PASS TCG block index
+PASS QEMU host CPU detection
+PASS ARM64 EFI runner
+PASS QEMU scalar EFI emission
+PASS X64 JIT code-page lifecycle
+ambrosia: Ambrosia 0.1.2
+ambrosia: 1 CPUs, RAM 0x100000000-0x150000000, ECID 0x0
+Ambrosia probe steps=00020000 pc=000000000010A260 opcode=F100054A exit=01
+Ambrosia metrics tsc=00000002394FE811 translations=0000000000000436 hits=0000000000011A2D
+VMApple BDIF reads=0000000000000002 failures=0000000000000000
+PASS Ambrosia probe complete

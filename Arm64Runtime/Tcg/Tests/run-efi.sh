@@ -62,6 +62,11 @@ for source in \
   "$repo_root/Arm64Runtime/Platform/Mmio/VmappleDoorbell.c" \
   "$repo_root/Arm64Runtime/Platform/Gic/GicV3.c" \
   "$repo_root/Arm64Runtime/Platform/Vmapple/Smccc.c" \
+  "$repo_root/Arm64Runtime/Platform/Vmapple/ConfigPage.c" \
+  "$repo_root/Arm64Runtime/Platform/Vmapple/EfiBlock.c" \
+  "$repo_root/Arm64Runtime/Platform/Vmapple/TestEfiBlock.c" \
+  "$repo_root/Arm64Runtime/Platform/Vmapple/Machine.c" \
+  "$repo_root/Arm64Runtime/Platform/Vmapple/Run.c" \
   "$repo_root/Arm64Runtime/Efi/Console.c" \
   "$repo_root/Arm64Runtime/Efi/Memory.c" \
   "$repo_root/Arm64Runtime/Efi/BootServices.c" \
@@ -101,7 +106,7 @@ fi
   /out:"$tmp_root/esp/EFI/BOOT/BOOTX64.EFI" \
   "$tmp_root/Arm64PeImage.obj" "$tmp_root/Arm64EfiRunner.obj" "$tmp_root/RunnerTestEfi.obj" \
   "$tmp_root/X64JitCodePages.obj" "$tmp_root/RuntimeConfig.obj" \
-  "$tmp_root/GuestMemory.obj" "$tmp_root/GuestVirtualMemory.obj" "$tmp_root/Stage1.obj" "$tmp_root/El1.obj" "$tmp_root/Registers.obj" "$tmp_root/GenericTimer.obj" "$tmp_root/Bus.obj" "$tmp_root/VmappleDoorbell.obj" "$tmp_root/GicV3.obj" "$tmp_root/Smccc.obj" "$tmp_root/Console.obj" "$tmp_root/Memory.obj" "$tmp_root/BootServices.obj" "$tmp_root/Arm64HostBridge.obj" "$tmp_root/BlockIndex.obj" \
+  "$tmp_root/GuestMemory.obj" "$tmp_root/GuestVirtualMemory.obj" "$tmp_root/Stage1.obj" "$tmp_root/El1.obj" "$tmp_root/Registers.obj" "$tmp_root/GenericTimer.obj" "$tmp_root/Bus.obj" "$tmp_root/Pl011.obj" "$tmp_root/AvpRtc.obj" "$tmp_root/Bdif.obj" "$tmp_root/VmappleDoorbell.obj" "$tmp_root/GicV3.obj" "$tmp_root/Smccc.obj" "$tmp_root/ConfigPage.obj" "$tmp_root/EfiBlock.obj" "$tmp_root/TestEfiBlock.obj" "$tmp_root/Machine.obj" "$tmp_root/Run.obj" "$tmp_root/Console.obj" "$tmp_root/Memory.obj" "$tmp_root/BootServices.obj" "$tmp_root/Arm64HostBridge.obj" "$tmp_root/BlockIndex.obj" \
   "$tmp_root/BlockIndexTest.obj" \
   "$tmp_root/A64Decode.obj" "$tmp_root/A64DecodeTest.obj" \
   "$tmp_root/ScalarEmitter.obj" "$tmp_root/ScalarEmitterTest.obj" "$tmp_root/ProbeDecode.obj" "$@" \
