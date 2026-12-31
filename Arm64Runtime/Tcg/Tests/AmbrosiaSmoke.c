@@ -31,6 +31,13 @@ ReadTsc (VOID)
   return ((UINT64)High << 32) | Low;
 }
 
+/* Deterministic clock for the smoke harness, in microseconds. */
+STATIC UINT64
+SmokeClock (VOID *Context)
+{
+  return *(UINT64 *)Context;
+}
+
 STATIC VOID *
 ResolveDma (VOID *Context, UINT64 Address, size_t Length)
 {
@@ -53,11 +60,11 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   OcEl1Registers Regs;
   EFI_STATUS Status;
   UINTN Steps = 0;
-  UINT64 Start, Elapsed;
+  UINT64 Start, Elapsed, GuestMicros = 0;
   ARM64_TCG_STATS Stats;
   OcMmioBus Bus;
   OcPl011 Uart;
-  OcAvpRtc Rtc = {0};
+  OcAvpRtc Rtc = { SmokeClock, &GuestMicros, 0, 0 };
   OcBdif Bdif = { ResolveDma, NULL, &Config };
   UINT32 Word = 0;
   VOID *Bytes;
@@ -108,11 +115,15 @@ Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable)
   }
   Status = Arm64TcgRuntimeSetMmio (Runtime, &Bus);
   if (EFI_ERROR (Status)) goto Finish;
+  Status = Arm64TcgRuntimeSetTimer (Runtime, 1000000);
+  if (EFI_ERROR (Status)) goto Finish;
   Cpu.Pc = Config.AuxRamBase;
   Cpu.Pstate = 0x3c5;
   Bs->SetMem (&Exit, sizeof (Exit), 0);
   Start = ReadTsc ();
   for (; Steps < 65536; ++Steps) {
+    GuestMicros++;
+    Arm64TcgRuntimeAdvanceTimer (Runtime, 1);
     Status = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
     if (EFI_ERROR (Status) || Exit.InstructionCount != 1 ||
         Exit.Reason == Arm64TcgExitHalted) break;
