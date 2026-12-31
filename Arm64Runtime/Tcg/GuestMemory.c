@@ -25,12 +25,24 @@ Arm64TcgResolveSpan (
     return EFI_INVALID_PARAMETER;
   }
 
-  if ((Address < Config->GuestRamBase) ||
-      (Address - Config->GuestRamBase >= Config->GuestRamSize) ||
-      (Length > Config->GuestRamSize - (Address - Config->GuestRamBase))) {
-    return EFI_BAD_BUFFER_SIZE;
+  if ((Address >= Config->GuestRamBase) &&
+      (Address - Config->GuestRamBase < Config->GuestRamSize) &&
+      (Length <= Config->GuestRamSize - (Address - Config->GuestRamBase))) {
+    *HostAddress = (UINT8 *)Config->GuestRam + (UINTN)(Address - Config->GuestRamBase);
+    return EFI_SUCCESS;
   }
+  if ((Config->AuxRam != NULL) && (Address >= Config->AuxRamBase) &&
+      (Address - Config->AuxRamBase < Config->AuxRamSize) &&
+      (Length <= Config->AuxRamSize - (Address - Config->AuxRamBase))) {
+    *HostAddress = (UINT8 *)Config->AuxRam + (UINTN)(Address - Config->AuxRamBase);
+    return EFI_SUCCESS;
+  }
+  if ((Config->ConfigRam != NULL) && (Address >= Config->ConfigRamBase) &&
+      (Address - Config->ConfigRamBase < Config->ConfigRamSize) &&
+      (Length <= Config->ConfigRamSize - (Address - Config->ConfigRamBase))) {
+    *HostAddress = (UINT8 *)Config->ConfigRam + (UINTN)(Address - Config->ConfigRamBase);
+    return EFI_SUCCESS;
+  }
+  return EFI_BAD_BUFFER_SIZE;
 
-  *HostAddress = (UINT8 *)Config->GuestRam + (UINTN)(Address - Config->GuestRamBase);
-  return EFI_SUCCESS;
 }

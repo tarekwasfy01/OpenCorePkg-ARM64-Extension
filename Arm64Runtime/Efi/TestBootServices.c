@@ -65,6 +65,15 @@ int main(void)
     assert(OcEfiBootDispatch(&b, 0x82c, esr, regs) && !regs[0] && m.exited);
     regs[0]=2; regs[1]=1; regs[2]=0x900;
     assert(OcEfiBootDispatch(&b, 0x81c, esr, regs) && regs[0] == OC_EFI_UNSUPPORTED);
+    const uint64_t base = UINT64_C(0x100000000);
+    assert(OcEfiConsoleInitAt(&c, ram, 0x20000, base, base+0x100, base+0x200, base+0x300));
+    assert(!OcEfiGuestSpan(&c, base-1, 1));
+    assert(!OcEfiGuestSpan(&c, base+0x20000, 1));
+    assert(OcEfiMemoryInit(&m, base+0x10000, 16));
+    assert(OcEfiBootInit(&b, &c, &m, base+0x400, base+0x800, base+1));
+    regs[0]=2; regs[1]=4096; regs[2]=base+0x900;
+    assert(OcEfiBootDispatch(&b, base+0x81c, esr, regs) && !regs[0]);
+    assert(EfiGet(p+0x900, 8) == base+0x10000);
     free(ram);
     puts("PASS EFI allocation, map, dispatch and ExitBootServices");
 }

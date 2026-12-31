@@ -8,7 +8,7 @@
 #include "../Exceptions/El1.h"
 
 typedef struct {
-    uint64_t sctlr, tcr, ttbr0, ttbr1;
+    uint64_t sctlr, tcr, ttbr0, ttbr1, cpacr, mair;
 } OcEl1Registers;
 
 /* Access known EL1 registers. The caller validates translation changes

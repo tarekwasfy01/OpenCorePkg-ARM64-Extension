@@ -83,3 +83,33 @@ void OcTcgEmitMemory(const OcProbeInstruction *d, unsigned index)
     tcg_temp_free_i64(limit);
     tcg_temp_free_i64(address);
 }
+
+/* The runtime checks the entire pair span before entering this block. */
+void OcTcgEmitPair(const OcProbeInstruction *d)
+{
+    TCGv_ptr ptr = tcg_temp_new_ptr();
+    TCGv_i64 value = tcg_temp_new_i64();
+    tcg_gen_ld_ptr(ptr, tcg_env, STATE_OFFSET(ram));
+    unsigned bytes = 1u << d->width;
+    for (unsigned i = 0; i < 2; ++i) {
+        unsigned reg = i ? d->rt2 : d->rd;
+        if (d->kind == OcProbeLdp) {
+            if (reg == 31) continue;
+            if (bytes == 8) tcg_gen_ld_i64(value, ptr, i*bytes);
+            else tcg_gen_ld32u_i64(value, ptr, i*bytes);
+            tcg_gen_st_i64(value, tcg_env, reg*8);
+        } else {
+            if (reg == 31) tcg_gen_movi_i64(value, 0);
+            else tcg_gen_ld_i64(value, tcg_env, reg*8);
+            if (bytes == 8) tcg_gen_st_i64(value, ptr, i*bytes);
+            else tcg_gen_st32_i64(value, ptr, i*bytes);
+        }
+    }
+    if (d->writeback) {
+        tcg_gen_ld_i64(value, tcg_env, d->rn*8);
+        tcg_gen_addi_i64(value, value, d->delta);
+        tcg_gen_st_i64(value, tcg_env, d->rn*8);
+    }
+    tcg_temp_free_i64(value);
+    tcg_temp_free_ptr(ptr);
+}

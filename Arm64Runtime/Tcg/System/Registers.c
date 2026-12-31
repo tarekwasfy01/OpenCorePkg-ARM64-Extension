@@ -14,6 +14,8 @@ int OcEl1RegisterAccess(OcEl1Registers *r, OcEl1State *e,
     uint64_t *reg;
     switch (write_op) {
     case 0xd5181000: reg = &r->sctlr; break;
+    case 0xd5181040: reg = &r->cpacr; break;
+    case 0xd518a200: reg = &r->mair; break;
     case 0xd5182040: reg = &r->tcr; break;
     case 0xd5182000: reg = &r->ttbr0; break;
     case 0xd5182020: reg = &r->ttbr1; break;

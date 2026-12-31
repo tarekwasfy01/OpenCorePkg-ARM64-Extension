@@ -38,6 +38,7 @@ Arm64TcgTestVirtualMemory (
   )
 {
   EFI_PHYSICAL_ADDRESS Ram = 0;
+  EFI_PHYSICAL_ADDRESS Aux = 0;
   EFI_STATUS Status;
   ARM64_TCG_RUNTIME_CONFIG Memory;
   OcS1Config Translation = { 0, 12, 39, 0, 0, 0 };
@@ -420,11 +421,112 @@ Arm64TcgTestVirtualMemory (
   RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
   if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1 ||
       *(UINT32 *)(RamBytes + 0x3004) != 0xd503201f) goto Finish;
+  mConsoleTestStage = 11;
+  // EFI service pointers also use the nonzero physical window.
+  if (EFI_ERROR (Arm64TcgRuntimeSetTranslation (Runtime, NULL, NULL))) goto Finish;
+  UINT64 Base = Memory.GuestRamBase;
+  if (EFI_ERROR (Arm64TcgRuntimeSetEl1 (Runtime, &El1))) goto Finish;
+  if (!OcEfiConsoleInitAt (&Console, RamBytes, 5 * EFI_PAGE_SIZE, Base,
+                           Base+0x3100, Base+0x3200, Base+0x3300) ||
+      !OcEfiMemoryInit (&GuestMemory, Base+0x4000, 1) ||
+      !OcEfiBootInit (&Boot, &Console, &GuestMemory, Base+0x3600, Base+0x3800, Base+1))
+    goto Finish;
+  mConsoleTestStage = 12;
+  Services->CopyMem (RamBytes + 0x3400, (VOID *)MapProgram, sizeof (MapProgram));
+  Services->SetMem (RamBytes + 0x3900, 0x40, 0);
+  Cpu.Pc = Base+0x3400;
+  Cpu.X[0] = Base+0x3900;
+  Cpu.X[1] = Console.system_table;
+  Cpu.X[2] = Base+0x3910;
+  Cpu.X[3] = Base+0x3920;
+  Cpu.X[4] = Base+0x3930;
+  for (UINTN Index = 0; Index < 3; ++Index) {
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+  }
+  mConsoleTestStage = 13;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitHvc) goto Finish;
+  mConsoleTestStage = 14;
+  if (!OcEfiBootDispatch (&Boot, Cpu.Pc, Exit.Esr, Cpu.X) ||
+      Cpu.X[0] != OC_EFI_BUFFER_TOO_SMALL ||
+      *(UINT64 *)(RamBytes + 0x3900) != OC_EFI_DESCRIPTOR_SIZE) goto Finish;
+  // Separate low firmware RAM and high DRAM, as required by VMApple.
+  if (EFI_ERROR (Arm64TcgRuntimeDestroy (&Runtime)) ||
+      EFI_ERROR (Services->AllocatePages (AllocateAnyPages, EfiLoaderData, 4, &Aux)))
+    goto Finish;
+  Services->SetMem ((VOID *)(UINTN)Aux, 4 * EFI_PAGE_SIZE, 0);
+  Memory.AuxRam = (VOID *)(UINTN)Aux;
+  Memory.AuxRamBase = 0x100000;
+  Memory.AuxRamSize = 4 * EFI_PAGE_SIZE;
+  if (EFI_ERROR (Arm64TcgRuntimeCreate (&Memory, &Runtime))) goto Finish;
+  UINT64 *AuxTables = (UINT64 *)(UINTN)Aux;
+  AuxTables[0] = 0x101003;
+  AuxTables[0x1000/8] = 0x102003;
+  AuxTables[0x2000/8+1] = Memory.GuestRamBase + 0x3000 + 3 + (1 << 10);
+  Services->CopyMem ((UINT8 *)(UINTN)Aux + 0x3000, (VOID *)BaseProgram, sizeof (BaseProgram));
+  Cpu.Pc = 0x103000;
+  Cpu.X[0] = Memory.GuestRamBase + 0x4000;
+  Cpu.X[2] = 0x87654321;
+  for (UINTN Index = 0; Index < 2; ++Index) {
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+  }
+  if (Cpu.X[1] != 0x87654321 ||
+      !EFI_ERROR (Arm64TcgResolveSpan (&Memory, 0x103fff, 2, &Resolved))) goto Finish;
+  Translation.root = 0x100000;
+  if (EFI_ERROR (Arm64TcgResolveVirtualSpan (&Memory, &Translation, 0x1000, 4,
+                    OcS1Execute, &Resolved, &Result)) || Resolved != RamBytes + 0x3000 ||
+      EFI_ERROR (Arm64TcgRuntimeSetTranslation (Runtime, &Translation, NULL))) goto Finish;
+#ifdef OC_ARM64_QEMU_TCG
+  // Verify paired transfers, writeback, register arithmetic and DAIF through TCG.
+  if (EFI_ERROR (Arm64TcgRuntimeSetTranslation (Runtime, NULL, NULL)) ||
+      EFI_ERROR (Arm64TcgRuntimeSetEl1 (Runtime, &El1))) goto Finish;
+  CONST UINT32 PairProgram[] = {
+    0xa8810801, // STP X1, X2, [X0], #16
+    0xa9ff1003, // LDP X3, X4, [X0, #-16]!
+    0x29010801, // STP W1, W2, [X0, #8]
+    0x29411805, // LDP W5, W6, [X0, #8]
+    0xeb0804ff, // SUBS XZR, X7, X8, LSL #1
+    0xab880ce9, // ADDS X9, X7, X8, ASR #3
+    0xd50342df, // MSR DAIFSet, #2
+    0xd50342ff  // MSR DAIFClr, #2
+  };
+  Services->CopyMem ((UINT8 *)(UINTN)Aux + 0x3000, (VOID *)PairProgram, sizeof (PairProgram));
+  Cpu.Pc = 0x103000;
+  Cpu.Pstate = 5;
+  Cpu.X[0] = Memory.GuestRamBase + 0x4000;
+  Cpu.X[1] = 0x1122334455667788ULL;
+  Cpu.X[2] = 0x8877665544332211ULL;
+  Cpu.X[7] = 0x8000000000000000ULL;
+  Cpu.X[8] = 0x4000000000000000ULL;
+  for (UINTN Index = 0; Index < 8; ++Index) {
+    RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+    if (EFI_ERROR (RunStatus) || Exit.InstructionCount != 1) goto Finish;
+    if (Index == 1 && (Cpu.X[0] != Memory.GuestRamBase + 0x4000 ||
+                       Cpu.X[3] != Cpu.X[1] || Cpu.X[4] != Cpu.X[2])) goto Finish;
+    if (Index == 3 && (Cpu.X[5] != 0x55667788 || Cpu.X[6] != 0x44332211)) goto Finish;
+    if (Index == 4 && (Cpu.Pstate & 0xf0000000) != 0x60000000) goto Finish;
+    if (Index == 5 && (Cpu.X[9] != 0x8800000000000000ULL ||
+                       (Cpu.Pstate & 0xf0000000) != 0x80000000)) goto Finish;
+    if (Index == 6 && !(Cpu.Pstate & 0x80)) goto Finish;
+    if (Index == 7 && (Cpu.Pstate & 0x80)) goto Finish;
+  }
+  Cpu.Pc = 0x103000;
+  Cpu.X[0] = Memory.GuestRamBase + Memory.GuestRamSize - 8;
+  RunStatus = Arm64TcgRuntimeRunBlock (Runtime, &Cpu, 1, &Exit);
+  if (EFI_ERROR (RunStatus) || Exit.Reason != Arm64TcgExitMemoryFault ||
+      Cpu.Pc != 0x103000) goto Finish;
+#endif
   Status = EFI_SUCCESS;
 Finish:
   if (Runtime != NULL) {
     RunStatus = Arm64TcgRuntimeDestroy (&Runtime);
     if (EFI_ERROR (RunStatus)) Status = RunStatus;
+  }
+  if (Aux != 0) {
+    EFI_STATUS AuxStatus = Services->FreePages (Aux, 4);
+    if (EFI_ERROR (AuxStatus)) Status = AuxStatus;
   }
   {
     EFI_STATUS FreeStatus = Services->FreePages (Ram, 5);

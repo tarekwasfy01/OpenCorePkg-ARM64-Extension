@@ -24,6 +24,7 @@
   System/Registers.c
   ../Platform/Timer/GenericTimer.c
   ../Platform/Mmio/Bus.c
+  ../Platform/Mmio/Pl011.c
   ../Platform/Mmio/VmappleDoorbell.c
   ../Platform/Gic/GicV3.c
   ../Platform/Vmapple/Smccc.c

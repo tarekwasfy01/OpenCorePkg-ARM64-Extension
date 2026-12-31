@@ -32,15 +32,6 @@ static bool trans_UMAX_i(DisasContext *ctx, arg_UMAX_i *a) {
 static bool trans_UMIN_i(DisasContext *ctx, arg_UMIN_i *a) {
   (void)ctx; (void)a; return false;
 }
-static bool trans_SBFM(DisasContext *ctx, arg_SBFM *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_BFM(DisasContext *ctx, arg_BFM *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_UBFM(DisasContext *ctx, arg_UBFM *a) {
-  (void)ctx; (void)a; return false;
-}
 static bool trans_EXTR(DisasContext *ctx, arg_EXTR *a) {
   (void)ctx; (void)a; return false;
 }
@@ -240,12 +231,6 @@ static bool trans_LD_lit(DisasContext *ctx, arg_LD_lit *a) {
   (void)ctx; (void)a; return false;
 }
 static bool trans_LD_lit_v(DisasContext *ctx, arg_LD_lit_v *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_STP(DisasContext *ctx, arg_STP *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_LDP(DisasContext *ctx, arg_LDP *a) {
   (void)ctx; (void)a; return false;
 }
 static bool trans_STP_v(DisasContext *ctx, arg_STP_v *a) {
@@ -507,30 +492,6 @@ static bool trans_XPACI(DisasContext *ctx, arg_XPACI *a) {
   (void)ctx; (void)a; return false;
 }
 static bool trans_XPACD(DisasContext *ctx, arg_XPACD *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_AND_r(DisasContext *ctx, arg_AND_r *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_ORR_r(DisasContext *ctx, arg_ORR_r *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_EOR_r(DisasContext *ctx, arg_EOR_r *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_ANDS_r(DisasContext *ctx, arg_ANDS_r *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_ADD_r(DisasContext *ctx, arg_ADD_r *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_SUB_r(DisasContext *ctx, arg_SUB_r *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_ADDS_r(DisasContext *ctx, arg_ADDS_r *a) {
-  (void)ctx; (void)a; return false;
-}
-static bool trans_SUBS_r(DisasContext *ctx, arg_SUBS_r *a) {
   (void)ctx; (void)a; return false;
 }
 static bool trans_ADD_ext(DisasContext *ctx, arg_ADD_ext *a) {

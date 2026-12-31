@@ -17,6 +17,10 @@ set --
 if [ -n "${OC_QEMU_TCG_LIBRARY:-}" ]; then
   set -- -DOC_ARM64_QEMU_TCG
 fi
+if [ -n "${OC_AMBROSIA_FIRMWARE:-}" ]; then
+  python3 "$repo_root/Arm64Runtime/Tcg/Tests/PrepareAmbrosia.py" "$OC_AMBROSIA_FIRMWARE" "$tmp_root/AmbrosiaFixture.h"
+  set -- "$@" -DOC_AMBROSIA_SMOKE -I"$tmp_root"
+fi
 if [ -n "${TCG_CAPTURE_LOG:-}" ]; then
   python3 "$repo_root/Arm64Runtime/Tcg/Tests/CaptureTcgBlock.py" "$TCG_CAPTURE_LOG" \
     > "$tmp_root/CapturedTcgBlock.h"
@@ -33,6 +37,7 @@ for source in \
   "$repo_root/Arm64Runtime/Tcg/System/Registers.c" \
   "$repo_root/Arm64Runtime/Platform/Timer/GenericTimer.c" \
   "$repo_root/Arm64Runtime/Platform/Mmio/Bus.c" \
+  "$repo_root/Arm64Runtime/Platform/Mmio/Pl011.c" \
   "$repo_root/Arm64Runtime/Platform/Mmio/VmappleDoorbell.c" \
   "$repo_root/Arm64Runtime/Platform/Gic/GicV3.c" \
   "$repo_root/Arm64Runtime/Platform/Vmapple/Smccc.c" \
@@ -51,6 +56,7 @@ for source in \
   "$repo_root/Arm64Runtime/Tcg/Tests/ScalarEmitterTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/RuntimeExecutionTest.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/VirtualMemoryTest.c" \
+  "$repo_root/Arm64Runtime/Tcg/Tests/AmbrosiaSmoke.c" \
   "$repo_root/Arm64Runtime/Tcg/Tests/JitCodePagesTestEfi.c"; do
   object="$tmp_root/$(basename "$source" .c).obj"
   clang --target=x86_64-pc-windows-msvc -std=c11 -O2 -ffreestanding -fshort-wchar \
@@ -77,7 +83,7 @@ fi
   "$tmp_root/BlockIndexTest.obj" \
   "$tmp_root/A64Decode.obj" "$tmp_root/A64DecodeTest.obj" \
   "$tmp_root/ScalarEmitter.obj" "$tmp_root/ScalarEmitterTest.obj" "$tmp_root/ProbeDecode.obj" "$@" \
-  "$tmp_root/RuntimeExecutionTest.obj" "$tmp_root/VirtualMemoryTest.obj" \
+  "$tmp_root/AmbrosiaSmoke.obj" "$tmp_root/RuntimeExecutionTest.obj" "$tmp_root/VirtualMemoryTest.obj" \
   "$tmp_root/AbiCompileTest.obj" \
   "$tmp_root/JitCodePagesTestEfi.obj"
 
@@ -101,12 +107,19 @@ PY
 qemu_pid=$!
 
 iteration=0
-while [ "$iteration" -lt 300 ]; do
+max_iterations=300
+[ -z "${OC_AMBROSIA_FIRMWARE:-}" ] || max_iterations=1800
+while [ "$iteration" -lt "$max_iterations" ]; do
   if [ -f "$console_log" ] && rg -q 'FAIL ' "$console_log"; then
     cat "$console_log" >&2
     exit 1
   fi
   if [ -f "$console_log" ] && rg -q 'PASS X64 JIT code-page lifecycle' "$console_log"; then
+    if [ -n "${OC_AMBROSIA_FIRMWARE:-}" ] && ! rg -q 'PASS Ambrosia probe complete' "$console_log"; then
+      sleep 0.1
+      iteration=$((iteration + 1))
+      continue
+    fi
     cat "$console_log"
     if [ -n "${TCG_CAPTURE_LOG:-}" ] && ! rg -q 'PASS QEMU TCG captured AArch64 blocks and guest RAM in EFI' "$console_log"; then
       echo 'Missing captured TCG execution result' >&2

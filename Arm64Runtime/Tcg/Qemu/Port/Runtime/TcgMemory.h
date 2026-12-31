@@ -5,5 +5,7 @@
 #ifndef OC_TCG_MEMORY_H
 #define OC_TCG_MEMORY_H
 #include "ProbeDecode.h"
+/* Pair accesses require a pre-resolved contiguous host span in state.ram. */
+void OcTcgEmitPair(const OcProbeInstruction *instruction);
 void OcTcgEmitMemory(const OcProbeInstruction *instruction, unsigned index);
 #endif

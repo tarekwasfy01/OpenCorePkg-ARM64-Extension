@@ -15,6 +15,7 @@
 typedef struct {
     uint8_t *ram;
     size_t size;
+    uint64_t ram_base;
     uint64_t system_table, text_output, trampoline;
 } OcEfiConsole;
 
@@ -22,6 +23,12 @@ typedef struct {
  * reserves three non-overlapping spans. No boot services are provided. */
 int OcEfiConsoleInit(OcEfiConsole *console, void *ram, size_t size,
                      uint64_t system_table, uint64_t text_output, uint64_t trampoline);
+
+/* Initialize with a nonzero guest physical RAM base when required. */
+int OcEfiConsoleInitAt(OcEfiConsole *console, void *ram, size_t size, uint64_t ram_base,
+                       uint64_t system_table, uint64_t text_output, uint64_t trampoline);
+/* Translate a physical guest span to a host pointer, or return NULL. */
+uint8_t *OcEfiGuestSpan(const OcEfiConsole *console, uint64_t address, size_t length);
 
 /* The sink receives validated UTF-16 code units, excluding the terminator.
  * It must consume the data synchronously. */

@@ -20,6 +20,9 @@ EFI_BOOT_SERVICES *gBS;
 extern UINTN mRuntimeFailureStage;
 extern UINTN mConsoleTestStage;
 
+#ifdef OC_AMBROSIA_SMOKE
+EFI_STATUS EFIAPI Arm64TcgAmbrosiaSmoke (EFI_SYSTEM_TABLE *SystemTable);
+#endif
 EFI_STATUS EFIAPI Arm64TcgTestVirtualMemory (IN EFI_BOOT_SERVICES *Services);
 
 EFI_STATUS
@@ -316,6 +319,16 @@ EfiMain (
     goto Finish;
   }
   Config.GuestRamBase = 0;
+  Config.AuxRam = Buffer;
+  Config.AuxRamBase = 0x100000;
+  Config.AuxRamSize = EFI_PAGE_SIZE;
+  if (Arm64TcgValidateConfig (&Config) != EFI_INVALID_PARAMETER) {
+    Status = EFI_INVALID_PARAMETER;
+    goto Finish;
+  }
+  Config.AuxRam = NULL;
+  Config.AuxRamBase = 0;
+  Config.AuxRamSize = 0;
   Runtime = NULL;
   if ((Arm64TcgRuntimeCreate (&Config, &Runtime) != EFI_SUCCESS) ||
       (Runtime == NULL) || (Arm64TcgRuntimeDestroy (&Runtime) != EFI_SUCCESS) ||
@@ -383,5 +396,9 @@ Finish:
   }
 
   SystemTable->ConOut->OutputString (SystemTable->ConOut, L"PASS X64 JIT code-page lifecycle\r\n");
+#ifdef OC_AMBROSIA_SMOKE
+  Status = Arm64TcgAmbrosiaSmoke (SystemTable);
+  if (EFI_ERROR (Status)) return Status;
+#endif
   return EFI_SUCCESS;
 }

@@ -5,9 +5,10 @@
 #ifndef OC_PROBE_DECODE_H
 #define OC_PROBE_DECODE_H
 enum { OcProbeMovz, OcProbeMovk, OcProbeAdd, OcProbeSub, OcProbeNop, OcProbeB, OcProbeBl, OcProbeAdds, OcProbeSubs, OcProbeLdr, OcProbeStr,
-       OcProbeBCond, OcProbeCb, OcProbeTb, OcProbeBr, OcProbeBlr, OcProbeRet, OcProbeAdr, OcProbeAdrp };
+       OcProbeBCond, OcProbeCb, OcProbeTb, OcProbeBr, OcProbeBlr, OcProbeRet, OcProbeAdr, OcProbeAdrp, OcProbeAddReg, OcProbeAddsReg, OcProbeSubReg, OcProbeSubsReg, OcProbeLdp, OcProbeStp, OcProbeLogic, OcProbeBitfield };
 typedef struct {
-    unsigned kind, rd, rn, shift, width, sign, extend, condition, bit;
+    unsigned kind, rd, rn, shift, width, sign, extend, condition, bit, rm, shift_type, rt2, writeback, logic_op, invert;
+    int delta;
     int immediate;
 } OcProbeInstruction;
 static inline int OcProbeIsBranch(unsigned kind) {

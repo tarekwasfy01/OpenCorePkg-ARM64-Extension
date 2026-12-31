@@ -18,6 +18,11 @@
 #ifdef OC_ARM64_QEMU_TCG
 #include "Qemu/Port/RuntimeTcg.h"
 #include "Qemu/Port/Runtime/ProbeDecode.h"
+#define OC_TCG_CACHE_ENTRIES 64
+typedef struct {
+  UINT32 Words[OC_QEMU_STRAIGHT_MAX_INSTRUCTIONS];
+  UINTN Count;
+} OC_TCG_CACHE_ENTRY;
 STATIC ARM64_TCG_RUNTIME *mQemuOwner;
 #endif
 
@@ -41,9 +46,8 @@ struct ARM64_TCG_RUNTIME {
   OcEl1State                 El1;
   ARM64_TCG_STATS            Stats;
 #ifdef OC_ARM64_QEMU_TCG
-  UINT32                     CachedWords[OC_QEMU_STRAIGHT_MAX_INSTRUCTIONS];
-  UINTN                      CachedCount;
-  BOOLEAN                    CacheValid;
+  OC_TCG_CACHE_ENTRY         Cache[OC_TCG_CACHE_ENTRIES];
+  UINTN                      CacheCount;
 #endif
 };
 
@@ -353,6 +357,7 @@ Arm64TcgRuntimeRunBlock (
 #else
   OcProbeState    TcgState;
   OcProbeInstruction Probe;
+  UINTN           BlockIndex;
 #endif
   UINT64          Address;
   UINT64          DataAddress;
@@ -431,6 +436,26 @@ Arm64TcgRuntimeRunBlock (
           return EFI_SUCCESS;
         }
         if (Read && Rt != 31) Cpu->X[Rt] = Value;
+        Cpu->Pc += 4;
+        Exit->InstructionCount = 1;
+        Exit->Pc = Cpu->Pc;
+        Exit->Reason = Arm64TcgExitBlockComplete;
+        return EFI_SUCCESS;
+      }
+    }
+    // With no cached guest TLB or instruction cache, the supported barriers
+    // and TLBI have no additional state to invalidate in this single CPU.
+    if (Runtime->HasEl1 && (((Cpu->Pstate & 15) == 4) || ((Cpu->Pstate & 15) == 5))) {
+      UINT32 Insn = Instructions[Count];
+      UINT32 Masked = Insn & 0xfffff0ffU;
+      BOOLEAN Set = Masked == 0xd50340dfU;
+      BOOLEAN Clear = Masked == 0xd50340ffU;
+      BOOLEAN Barrier = (Masked == 0xd503309fU) || (Masked == 0xd50330bfU) ||
+                        (Insn == 0xd5033fdfU) || (Insn == 0xd508871fU);
+      if (Set || Clear || Barrier) {
+        if (Count != 0) break;
+        if (Set) Cpu->Pstate |= (UINT64)((Insn >> 8) & 15) << 6;
+        if (Clear) Cpu->Pstate &= ~((UINT64)((Insn >> 8) & 15) << 6);
         Cpu->Pc += 4;
         Exit->InstructionCount = 1;
         Exit->Pc = Cpu->Pc;
@@ -537,11 +562,56 @@ Arm64TcgRuntimeRunBlock (
       return EFI_SUCCESS;
     }
     Status = OcA64Decode (Instructions[Count], &Decoded);
+#ifdef OC_ARM64_QEMU_TCG
+    if (!EFI_ERROR (Status) && (Decoded.Kind == OcA64Ldp || Decoded.Kind == OcA64Stp)) {
+      if (Count != 0) break;
+      if (OcProbeDecode (Instructions[0], &Probe) != 0) {
+        Exit->Reason = Arm64TcgExitUnsupportedInstruction;
+        return EFI_SUCCESS;
+      }
+      DataAddress = (Decoded.Rn == 31 ? Cpu->Sp : Cpu->X[Decoded.Rn]) +
+                    (UINT64)(INT64)(Decoded.PostIndex ? 0 : Decoded.Immediate);
+      // Pair accesses currently require ordinary RAM and a single mapping.
+      UINTN Size = (UINTN)2 << Decoded.Width;
+      if (Runtime->Mmio != NULL) {
+        UINT64 Physical;
+        if (EFI_ERROR (TranslateDeviceAddress (Runtime, DataAddress,
+                       Decoded.Kind == OcA64Ldp ? OcS1Read : OcS1Write, &Physical))) {
+          Exit->Reason = Arm64TcgExitMemoryFault;
+          Exit->Far = DataAddress;
+          return EFI_SUCCESS;
+        }
+        for (UINTN Index = 0; Index < Runtime->Mmio->count; ++Index) {
+          CONST OcMmioRegion *Region = &Runtime->Mmio->regions[Index];
+          if (Physical < Region->base + Region->size &&
+              (Physical >= Region->base || Size > Region->base - Physical)) {
+            Exit->Reason = Arm64TcgExitMemoryFault;
+            Exit->Far = DataAddress;
+            return EFI_SUCCESS;
+          }
+        }
+      }
+      Status = ResolveAccess (Runtime, DataAddress, Size,
+                              Decoded.Kind == OcA64Ldp ? OcS1Read : OcS1Write, &DataSpan);
+      if (EFI_ERROR (Status)) {
+        Exit->Reason = Arm64TcgExitMemoryFault;
+        Exit->Far = DataAddress;
+        return EFI_SUCCESS;
+      }
+      MemoryBlock = TRUE;
+      Count = 1;
+      break;
+    }
+#endif
     if (!EFI_ERROR (Status) &&
         ((Decoded.Kind == OcA64Ldr) || (Decoded.Kind == OcA64Str)) &&
         (Decoded.Width >= 0) && (Decoded.Width <= 3) &&
         ((Decoded.Sign == 0) || ((Decoded.Kind == OcA64Ldr) && (Decoded.Width < 3))) &&
-        (Decoded.Writeback == 0) && (Decoded.Unprivileged == 0)) {
+        ((Decoded.Writeback == 0)
+#ifdef OC_ARM64_QEMU_TCG
+          || (Decoded.Rn == 31 || Decoded.Rn != Decoded.Rd)
+#endif
+        ) && (Decoded.Unprivileged == 0)) {
       // Resolve memory only after preceding instructions have updated registers.
       if (Count != 0) {
         break;
@@ -553,7 +623,7 @@ Arm64TcgRuntimeRunBlock (
       }
 #endif
       DataAddress = (Decoded.Rn == 31 ? Cpu->Sp : Cpu->X[Decoded.Rn]) +
-                    (UINT64)(INT64)Decoded.Immediate;
+                    (UINT64)(INT64)(Decoded.PostIndex ? 0 : Decoded.Immediate);
       if (Runtime->Mmio != NULL) {
         UINT64 Physical, Value = 0;
         UINTN Size = (UINTN)1 << Decoded.Width;
@@ -582,6 +652,10 @@ Arm64TcgRuntimeRunBlock (
               Value |= ~((1ULL << (Size * 8)) - 1);
             if (Decoded.Extend) Value = (UINT32)Value;
             Cpu->X[Decoded.Rd] = Value;
+          }
+          if (Decoded.Writeback) {
+            if (Decoded.Rn == 31) Cpu->Sp += (UINT64)(INT64)Decoded.Immediate;
+            else Cpu->X[Decoded.Rn] += (UINT64)(INT64)Decoded.Immediate;
           }
           Cpu->Pc += 4;
           Exit->Pc = Cpu->Pc;
@@ -619,6 +693,9 @@ Arm64TcgRuntimeRunBlock (
          (Decoded.Kind != OcA64Nop) &&
 #ifdef OC_ARM64_QEMU_TCG
          (Decoded.Kind != OcA64Adr) && (Decoded.Kind != OcA64Adrp) &&
+         (Decoded.Kind != OcA64AddReg) && (Decoded.Kind != OcA64AddsReg) &&
+         (Decoded.Kind != OcA64SubReg) && (Decoded.Kind != OcA64SubsReg) &&
+         (Decoded.Kind != OcA64Logic) && (Decoded.Kind != OcA64Bitfield) &&
 #endif
          !OcA64IsBranch (Decoded.Kind)) ||
         ((Decoded.Kind == OcA64BCond) && (Decoded.BranchConsistent != 0)) ||
@@ -641,30 +718,47 @@ Arm64TcgRuntimeRunBlock (
   }
 
 #ifdef OC_ARM64_QEMU_TCG
-  // The generated code is position-independent with respect to the guest PC.
-  // Compare instruction bytes on every call, including after guest writes.
-  BOOLEAN Hit = Runtime->CacheValid && Runtime->CachedCount == Count;
-  for (UINTN Index = 0; Hit && Index < Count; ++Index) {
-    if (Runtime->CachedWords[Index] != Instructions[Index]) Hit = FALSE;
+  // Generated blocks use the current CPU PC and resolved data span. Compare
+  // instruction bytes on every lookup so guest code writes cannot reuse stale
+  // translations. All execution is stopped during W^X transitions.
+  for (BlockIndex = 0; BlockIndex < Runtime->CacheCount; ++BlockIndex) {
+    OC_TCG_CACHE_ENTRY *Entry = &Runtime->Cache[BlockIndex];
+    if (Entry->Count != Count) continue;
+    UINTN Word;
+    for (Word = 0; Word < Count && Entry->Words[Word] == Instructions[Word]; ++Word) {}
+    if (Word == Count) break;
   }
-  if (Hit) {
+  if (BlockIndex < Runtime->CacheCount) {
     ++Runtime->Stats.CacheHits;
   } else {
     ++Runtime->Stats.CacheMisses;
-    Runtime->CacheValid = FALSE;
     Status = Arm64X64JitCodePagesMakeWritable (&Runtime->Code);
     if (EFI_ERROR (Status)) return Status;
-    OcTcgProbeResetBlocks ();
+    if (Runtime->CacheCount == OC_TCG_CACHE_ENTRIES) {
+      OcTcgProbeResetBlocks ();
+      Runtime->CacheCount = 0;
+    }
+    BlockIndex = Runtime->CacheCount;
     if (OcTcgProbePrepare ((VOID *)(UINTN)Runtime->Code.Base,
                             Runtime->Code.PageCount << EFI_PAGE_SHIFT,
-                            Instructions, Count, 0) <= 0) {
-      return EFI_OUT_OF_RESOURCES;
+                            Instructions, Count, (unsigned)BlockIndex) <= 0) {
+      // The code buffer is full. Drop all blocks and retry once.
+      OcTcgProbeResetBlocks ();
+      Runtime->CacheCount = BlockIndex = 0;
+      if (OcTcgProbePrepare ((VOID *)(UINTN)Runtime->Code.Base,
+                              Runtime->Code.PageCount << EFI_PAGE_SHIFT,
+                              Instructions, Count, 0) <= 0)
+        return EFI_OUT_OF_RESOURCES;
     }
     Status = Arm64X64JitCodePagesMakeExecutable (&Runtime->Code);
-    if (EFI_ERROR (Status)) return Status;
-    gBS->CopyMem (Runtime->CachedWords, Instructions, Count * sizeof (UINT32));
-    Runtime->CachedCount = Count;
-    Runtime->CacheValid = TRUE;
+    if (EFI_ERROR (Status)) {
+      Runtime->CacheCount = 0;
+      OcTcgProbeResetBlocks ();
+      return Status;
+    }
+    gBS->CopyMem (Runtime->Cache[BlockIndex].Words, Instructions, Count * sizeof (UINT32));
+    Runtime->Cache[BlockIndex].Count = Count;
+    ++Runtime->CacheCount;
     ++Runtime->Stats.Translations;
   }
 #else
@@ -702,9 +796,9 @@ Arm64TcgRuntimeRunBlock (
   gBS->SetMem (&TcgState, sizeof (TcgState), 0);
   gBS->CopyMem (&TcgState, Cpu, sizeof (*Cpu));
   TcgState.ram = MemoryBlock ? DataSpan : Runtime->Config.GuestRam;
-  TcgState.ram_size = MemoryBlock ? (1ULL << Decoded.Width) : Runtime->Config.GuestRamSize;
+  TcgState.ram_size = MemoryBlock ? ((Decoded.Kind == OcA64Ldp || Decoded.Kind == OcA64Stp ? 2ULL : 1ULL) << Decoded.Width) : Runtime->Config.GuestRamSize;
   TcgState.address_bias = MemoryBlock ? DataAddress : Runtime->Config.GuestRamBase;
-  OcTcgProbeExecute (&TcgState, 0);
+  OcTcgProbeExecute (&TcgState, (unsigned)BlockIndex);
   gBS->CopyMem (Cpu, &TcgState, sizeof (*Cpu));
   if (TcgState.fault) {
     Exit->Reason = Arm64TcgExitMemoryFault;

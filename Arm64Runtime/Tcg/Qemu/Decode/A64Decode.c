@@ -85,6 +85,44 @@ ARITH_CALLBACK(ADDS_i, OcA64Adds)
 ARITH_CALLBACK(SUB_i, OcA64Sub)
 ARITH_CALLBACK(SUBS_i, OcA64Subs)
 
+/* Bitfield operations use the architectural rotate and mask fields. */
+#define BITFIELD_CALLBACK(Name, Operation) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    if (a->immr >= (a->sf ? 64 : 32) || a->imms >= (a->sf ? 64 : 32)) return false; \
+    ctx->Result.Kind = OcA64Bitfield; ctx->Result.LogicOp = Operation; \
+    ctx->Result.Rd = a->rd; ctx->Result.Rn = a->rn; \
+    ctx->Result.Width = a->sf ? 64 : 32; \
+    ctx->Result.ShiftAmount = a->immr; ctx->Result.Bit = a->imms; return true; \
+  }
+BITFIELD_CALLBACK(UBFM, 0)
+BITFIELD_CALLBACK(SBFM, 1)
+BITFIELD_CALLBACK(BFM, 2)
+/* Logical shifted register, including the inverted second operand. */
+#define LOGIC_CALLBACK(Name, Operation) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    if (a->sa >= (a->sf ? 64 : 32)) return false; \
+    ctx->Result.Kind = OcA64Logic; ctx->Result.LogicOp = Operation; \
+    ctx->Result.Rd = a->rd; ctx->Result.Rn = a->rn; ctx->Result.Rm = a->rm; \
+    ctx->Result.Width = a->sf ? 64 : 32; ctx->Result.Invert = a->n; \
+    ctx->Result.ShiftType = a->st; ctx->Result.ShiftAmount = a->sa; return true; \
+  }
+LOGIC_CALLBACK(AND_r, 0)
+LOGIC_CALLBACK(ORR_r, 1)
+LOGIC_CALLBACK(EOR_r, 2)
+LOGIC_CALLBACK(ANDS_r, 3)
+/* Shifted-register arithmetic uses XZR for register 31. */
+#define REG_ARITH_CALLBACK(Name, KindValue) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    if (a->st == 3 || a->sa >= (a->sf ? 64 : 32)) return false; \
+    ctx->Result.Kind = KindValue; ctx->Result.Rd = a->rd; \
+    ctx->Result.Rn = a->rn; ctx->Result.Rm = a->rm; \
+    ctx->Result.Width = a->sf ? 64 : 32; \
+    ctx->Result.ShiftType = a->st; ctx->Result.ShiftAmount = a->sa; return true; \
+  }
+REG_ARITH_CALLBACK(ADD_r, OcA64AddReg)
+REG_ARITH_CALLBACK(ADDS_r, OcA64AddsReg)
+REG_ARITH_CALLBACK(SUB_r, OcA64SubReg)
+REG_ARITH_CALLBACK(SUBS_r, OcA64SubsReg)
 #define MOV_CALLBACK(Name, KindValue) \
   static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
     ctx->Result.Kind = KindValue; ctx->Result.Rd = a->rd; \
@@ -151,6 +189,21 @@ static bool trans_B_cond(DisasContext *ctx, arg_B_cond *a)
   ctx->Result.BranchConsistent = a->c;
   return true;
 }
+
+/* Integer load/store pairs. Reject constrained-unpredictable overlaps and
+   signed word pairs until their architectural behavior is implemented. */
+#define PAIR_CALLBACK(Name, KindValue, Load) \
+  static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \
+    if (a->sign || (Load && a->rt == a->rt2) || \
+        (a->w && a->rn != 31 && (a->rn == a->rt || a->rn == a->rt2))) return false; \
+    ctx->Result.Kind = KindValue; ctx->Result.Rd = a->rt; \
+    ctx->Result.Rt2 = a->rt2; ctx->Result.Rn = a->rn; \
+    ctx->Result.Width = a->sz; ctx->Result.Writeback = a->w; \
+    ctx->Result.PostIndex = a->p; ctx->Result.PairDelta = a->imm * (1 << a->sz); \
+    ctx->Result.Immediate = a->p ? 0 : ctx->Result.PairDelta; return true; \
+  }
+PAIR_CALLBACK(STP, OcA64Stp, 0)
+PAIR_CALLBACK(LDP, OcA64Ldp, 1)
 
 #define MEM_CALLBACK(Name, KindValue) \
   static bool trans_##Name(DisasContext *ctx, arg_##Name *a) { \

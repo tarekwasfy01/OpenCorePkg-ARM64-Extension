@@ -40,8 +40,16 @@ int OcProbeDecode(unsigned word, OcProbeInstruction *out) {
         out->immediate = d.Immediate;
         return 0;
     }
+    if (d.Kind == OcA64Ldp || d.Kind == OcA64Stp) {
+        out->kind = d.Kind == OcA64Ldp ? OcProbeLdp : OcProbeStp;
+        out->rd = d.Rd; out->rt2 = d.Rt2; out->rn = d.Rn;
+        out->width = d.Width; out->writeback = d.Writeback; out->delta = d.PairDelta;
+        out->immediate = d.Immediate;
+        return 0;
+    }
     if (d.Kind == OcA64Ldr || d.Kind == OcA64Str) {
-        if (d.Width < 0 || d.Width > 3 || d.Writeback || d.Unprivileged ||
+        if (d.Width < 0 || d.Width > 3 || d.Unprivileged ||
+            (d.Writeback && d.Rn != 31 && d.Rn == d.Rd) ||
             (d.Sign && (d.Kind != OcA64Ldr || d.Width == 3)) ||
             d.Rd < 0 || d.Rd > 31 || d.Rn < 0 || d.Rn > 31) return -1;
         out->kind = d.Kind == OcA64Ldr ? OcProbeLdr : OcProbeStr;
@@ -50,7 +58,30 @@ int OcProbeDecode(unsigned word, OcProbeInstruction *out) {
         out->width = d.Width;
         out->sign = d.Sign;
         out->extend = d.Extend;
-        out->immediate = d.Immediate;
+        out->immediate = d.PostIndex ? 0 : d.Immediate;
+        out->writeback = d.Writeback; out->delta = d.Immediate;
+        return 0;
+    }
+    if (d.Kind == OcA64Bitfield) {
+        out->kind = OcProbeBitfield; out->rd = d.Rd; out->rn = d.Rn;
+        out->width = d.Width; out->shift = d.ShiftAmount;
+        out->delta = d.Bit; out->logic_op = d.LogicOp;
+        return 0;
+    }
+    if (d.Kind == OcA64Logic) {
+        out->kind = OcProbeLogic; out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
+        out->width = d.Width; out->shift_type = d.ShiftType; out->shift = d.ShiftAmount;
+        out->logic_op = d.LogicOp; out->invert = d.Invert;
+        return 0;
+    }
+    if (d.Kind == OcA64AddReg || d.Kind == OcA64AddsReg ||
+        d.Kind == OcA64SubReg || d.Kind == OcA64SubsReg) {
+        out->kind = d.Kind == OcA64AddReg ? OcProbeAddReg :
+                    d.Kind == OcA64AddsReg ? OcProbeAddsReg :
+                    d.Kind == OcA64SubReg ? OcProbeSubReg : OcProbeSubsReg;
+        out->rd = d.Rd; out->rn = d.Rn; out->rm = d.Rm;
+        out->width = d.Width; out->shift_type = d.ShiftType;
+        out->shift = d.ShiftAmount;
         return 0;
     }
     if ((d.Width != 32 && d.Width != 64) || d.Rd < 0 || d.Rd > 31) return -1;
@@ -63,8 +94,9 @@ int OcProbeDecode(unsigned word, OcProbeInstruction *out) {
     case OcA64Subs: out->kind = OcProbeSubs; break;
     default: return -1;
     }
-    if (d.Rd == 31 && d.Kind != OcA64Adds && d.Kind != OcA64Subs) return -1;
-    if (d.Kind != OcA64Movz && d.Kind != OcA64Movk && (d.Rn < 0 || d.Rn >= 31)) return -1;
+    /* Immediate arithmetic uses SP for Rn=31 and, without flags, Rd=31.
+       Move-wide and flag-setting forms use XZR for Rd=31. */
+    if (d.Kind != OcA64Movz && d.Kind != OcA64Movk && (d.Rn < 0 || d.Rn > 31)) return -1;
     if ((d.Kind == OcA64Movz || d.Kind == OcA64Movk) &&
         (d.Auxiliary < 0 || d.Auxiliary > (d.Width == 64 ? 3 : 1))) return -1;
     out->rd = d.Rd;
